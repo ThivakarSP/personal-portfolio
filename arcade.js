@@ -1,0 +1,165 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const W = 900, H = 500, rand = (a,b) => a+Math.random()*(b-a), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const games = [
+ spellboundChase,
+ {id:'flight',title:'Broom Odyssey',genre:'Flying',path:'M3 18 21 6M3 18l6-1-3-3-3 4M13 11l3 5 1-8',how:'Guide Sage up and down with your cursor. Fly through gaps in the moving gates and collect floating stars.',duration:40},
+ {id:'rift',title:'Pixel Rift',genre:'Shooter',path:'M3 3h6v6H3zM15 3h6v6h-6zM6 15h6v6H6zM17 14h4v4h-4z',how:'Click or hold to blast incoming glitches before they reach the core. Protect its five lives and build a hit streak.',duration:35},
+ {id:'runes',title:'Runic Sequence',genre:'Memory',path:'M12 2 22 12 12 22 2 12zM8 12h8M12 8v8',how:'Watch the illuminated rune sequence, then click the same runes in order. Each successful sequence gets longer; mistakes cost points.',duration:60},
+ {id:'shadow',title:'Shadow Duel',genre:'Strategy',path:'M12 3a9 9 0 1 0 0 18V3zM16 7h4M16 12h5M16 17h4',how:'Lead your delayed shadow into moving traps. Avoid the traps yourself and click to summon a temporary decoy.',duration:35},
+ {id:'orbit',title:'Orbital Weaver',genre:'Precision',path:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8M8 12h8',how:'Trace the moving targets along the orbit in order. Faster connections build a multiplier; missing the next target breaks your streak.',duration:35}
+];
+games.push(...advancedGames);
+let game=games[0], phase='ready', score=0, elapsed=0, state={}, last=performance.now(), particles=[], trail=[];
+let activePointerId=null, keyboardPress=false, renderDirty=true;
+let pointer={x:450,y:250,down:false}, accent='#708d65', red='#b65f5b', ink='#26362a';
+const sprite=new Image();sprite.addEventListener('load',()=>{renderDirty=true});sprite.src='sage-flight.png';
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
+function save(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+const gameScoreKey=()=>game.rankKey||game.id;
+const playerName=()=>$('handle').value.trim()||'Guest';
+const normalizedName=name=>name.trim().toLowerCase();
+function validRows(value){return Array.isArray(value)?value.filter(row=>row&&typeof row.name==='string'&&Number.isFinite(row.score)&&row.score>=0):[]}
+function ranks(){return validRows(read('sage-arcade-ranks-'+gameScoreKey(),[])).sort((a,b)=>b.score-a.score).slice(0,5)}
+function personalRecords(){return validRows(read('sage-arcade-personal-'+gameScoreKey(),[]))}
+function personalBest(name=playerName()){
+    const key=normalizedName(name);
+    return Math.max(0,...personalRecords().filter(row=>normalizedName(row.name)===key).map(row=>row.score),...ranks().filter(row=>normalizedName(row.name)===key).map(row=>row.score));
+}
+function savePersonalBest(name,value){
+    const records=personalRecords(),key=normalizedName(name),best=Math.max(value,personalBest(name));
+    save('sage-arcade-personal-'+gameScoreKey(),[...records.filter(row=>normalizedName(row.name)!==key),{name,score:best}]);
+}
+$('handle').value=read('sage-arcade-player','');
+$('handle').addEventListener('input',()=>{save('sage-arcade-player',$('handle').value);renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.scheduleRefresh()});
+function renderRanks(){
+    const localRows=ranks(),global=game.id==='chase'?chaseGlobalLeaderboard.presentation(localRows):null;
+    const rows=global?.rows??localRows;
+    $('leaderboard-scope').textContent=global?.scope??'LOCAL COMPETITION';
+    $('leaderboard-description').textContent=global?.description??'Top five scores for this game on this browser.';
+    $('leaderboard-hint').textContent=global?'Your personal best is saved for this browser and player name.':'Every round counts. Challenge a friend on this device.';
+    $('ranks').replaceChildren();
+    for(let i=0;i<5;i++){
+        const row=rows[i],li=document.createElement('li'),name=document.createElement('span'),value=document.createElement('b');
+        name.textContent=`${String(i+1).padStart(2,'0')}   ${row?.name??'—'}`;value.textContent=row?.score??'—';li.append(name,value);$('ranks').append(li);
+    }
+    const best=Math.max(personalBest(),game.id==='chase'?chaseGlobalLeaderboard.best():0);$('best').textContent=best;$('record').textContent=best;
+}
+for(const [i,g] of games.entries()){const card=document.createElement('button');card.className='card';card.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${g.path}"/></svg><strong>${g.title}</strong><small>${g.genre.toUpperCase()} · ${g.duration}S</small>`;card.addEventListener('click',()=>{select(i);if(innerWidth<850)$('play').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});$('games').append(card)}
+function select(i){cancelInput();renderDirty=true;game=games[i];syncChaseTheme();phase='ready';score=0;elapsed=0;pointer.down=false;particles=[];trail=[];state={};$('title').textContent=game.title;$('genre').textContent=game.genre.toUpperCase();$('instructions').textContent=game.how;$('score').textContent=0;$('timer').textContent=game.duration;$('extra').innerHTML='STATUS <strong>Ready</strong>';$('pause').disabled=true;$('pause').textContent='Pause';$('feedback').textContent='Ready when you are.';[...$('games').children].forEach((el,n)=>{el.classList.toggle('active',n===i);el.setAttribute('aria-pressed',String(n===i))});renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.activate();else $('handle').placeholder='Guest';overlay('READY TO PLAY',game.title,game.how,'Start round →')}
+function overlay(tag,title,message,button){$('overlay-tag').textContent=tag;$('overlay-title').textContent=title;$('overlay-message').textContent=message;$('start').textContent=button;$('overlay').hidden=false;}
+function crystal(){return{x:rand(70,830),y:rand(60,440),r:13}}
+function edge(){const side=Math.floor(rand(0,4));return {x:side===0?0:side===1?W:rand(0,W),y:side===2?0:side===3?H:rand(0,H),r:rand(13,20),speed:rand(65,105)}}
+const runePositions=Array.from({length:6},(_,i)=>({x:450+170*Math.cos(i*Math.PI/3-Math.PI/2),y:250+170*Math.sin(i*Math.PI/3-Math.PI/2),r:36}));
+function newRunes(length){state.sequence=Array.from({length},()=>Math.floor(rand(0,6)));state.index=0;state.show=elapsed;state.mode='watch';}
+function start(){cancelInput();renderDirty=true;phase='playing';score=0;elapsed=0;last=performance.now();pointer.x=450;pointer.y=250;particles=[];trail=[];state={spawn:0,lives:5,combo:0,lastHit:-10,items:[],enemies:[],player:{x:450,y:250},cooldown:-10,decoy:null};if(game.id==='flight'){state.player={x:170,y:250};state.items=[];pointer.x=170;pointer.y=250;state.lives=3;}if(game.id==='runes')newRunes(3);if(game.id==='shadow'){state.shadow={x:110,y:250};state.history=[];state.items=[crystal(),crystal(),crystal()];state.lives=3;}if(game.id==='orbit'){state.angle=0;state.direction=1;state.target=0;state.lastHit=0;}game.init?.();if(game.id==='chase')state.globalRoundId=chaseGlobalLeaderboard.uuid();$('score').textContent=0;$('timer').textContent=game.duration;$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Pause';$('feedback').textContent='Round in progress';canvas.focus({preventScroll:true});}
+function end(message='Time is up!'){
+    if(phase!=='playing')return;
+    phase='ended';cancelInput();renderDirty=true;game.finish?.(message);$('score').textContent=score;
+    const name=playerName(),rows=ranks(),previousTop=rows[0]?.score??0,previousBest=personalBest(name);
+    savePersonalBest(name,score);rows.push({name,score});rows.sort((a,b)=>b.score-a.score);
+    save('sage-arcade-ranks-'+gameScoreKey(),rows.slice(0,5));renderRanks();$('pause').disabled=true;
+    const achievement=score>=previousTop?'Top score!':score>previousBest?'New personal best!':'Try again to beat your record.';
+    if(game.id==='chase'){
+        const roundId=state.globalRoundId;
+        const resultText=score>0?'Submitting your global score…':'Collect crystals to enter the global leaderboard.';
+        overlay('ROUND COMPLETE',`${score.toLocaleString()} points`,`${message} ${resultText}`,'Play again →');$('feedback').textContent=message;
+        if(score>0)chaseGlobalLeaderboard.queue({id:roundId,name:$('handle').value,score,crystals:state.crystals,duration:Math.max(1,Math.min(35000,Math.round(elapsed*1000)))},result=>{
+            if(game.id!=='chase'||phase!=='ended'||state.globalRoundId!==roundId)return;
+            const text=result.kind==='submitted'?`Global personal best: ${result.best.toLocaleString()}${result.rank?` · Rank #${result.rank}`:''}.`:result.kind==='pending'?'Score saved locally. Global sync pending.':result.kind==='invalid'?'Enter a valid player name for global competition. Your score is saved locally.':'Score saved locally. Global submission was rejected.';
+            $('overlay-message').textContent=`${message} ${text}`;
+        });
+    }else{overlay('ROUND COMPLETE',`${score.toLocaleString()} points`,`${message} ${achievement}`,'Play again →');$('feedback').textContent=message;}
+}
+function pause(){
+    if(phase==='playing'){phase='paused';cancelInput();renderDirty=true;$('pause').textContent='Resume';overlay('PAUSED',game.title,'Take a breather. Your time is frozen.','Resume →');}
+    else if(phase==='paused'){phase='playing';last=performance.now();$('overlay').hidden=true;$('pause').textContent='Pause';canvas.focus({preventScroll:true})}
+}
+function cancelInput(){
+    const id=activePointerId;activePointerId=null;keyboardPress=false;pointer.down=false;
+    if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    game.cancel?.();
+}
+$('start').onclick=()=>phase==='paused'?pause():start();$('pause').onclick=pause;$('restart').onclick=start;document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='playing')pause()});
+function locate(e){const rect=canvas.getBoundingClientRect();const scale=Math.min(rect.width/W,rect.height/H);pointer.x=clamp((e.clientX-rect.left-(rect.width-W*scale)/2)/scale,0,W);pointer.y=clamp((e.clientY-rect.top-(rect.height-H*scale)/2)/scale,0,H)}
+canvas.addEventListener('pointermove',e=>{if(activePointerId===null||e.pointerId===activePointerId)locate(e)});
+canvas.addEventListener('pointerdown',e=>{
+    if(phase!=='playing'||activePointerId!==null||keyboardPress||!e.isPrimary||e.button!==0)return;
+    locate(e);activePointerId=e.pointerId;pointer.down=true;canvas.setPointerCapture(e.pointerId);action();
+});
+canvas.addEventListener('pointerup',e=>{
+    if(e.pointerId!==activePointerId)return;locate(e);activePointerId=null;
+    if(phase==='playing'&&pointer.down)game.release?.();pointer.down=false;
+});
+canvas.addEventListener('pointercancel',e=>{if(e.pointerId===activePointerId)cancelInput()});
+canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===activePointerId)cancelInput()});
+canvas.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){pause();return}
+    const dirs={ArrowUp:[0,-25],ArrowDown:[0,25],ArrowLeft:[-25,0],ArrowRight:[25,0]};
+    if(dirs[e.key]){e.preventDefault();pointer.x=clamp(pointer.x+dirs[e.key][0],0,W);pointer.y=clamp(pointer.y+dirs[e.key][1],0,H)}
+    if(e.code==='Space'){e.preventDefault();if(phase==='playing'&&!e.repeat&&activePointerId===null){keyboardPress=true;pointer.down=true;action()}}
+});
+canvas.addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();if(!keyboardPress)return;keyboardPress=false;if(phase==='playing')game.release?.();pointer.down=false}});
+window.addEventListener('blur',()=>{if(phase==='playing')pause()});
+function burst(x,y,color=accent,n=18){for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),v=rand(30,170);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.25,.75),color})}}
+function points(amount,x,y){if(phase!=='playing')return;score=Math.max(0,score+amount);particles.push({x,y,vx:0,vy:-35,life:1,color:amount>0?accent:red,text:(amount>0?'+':'')+amount});burst(x,y,amount>0?accent:red,9);}
+function hit(){if(phase!=='playing'||elapsed-state.lastHit<1)return;state.lastHit=elapsed;state.lives--;state.combo=0;burst(state.player.x,state.player.y,red,30);if(state.lives<=0)end('Out of lives.');}
+function action(){if(game.action){game.action();return}if(game.id==='rift'){if(elapsed-state.cooldown<.12)return;state.cooldown=elapsed;const target=state.enemies.find(e=>distance(e,pointer)<e.r+20);state.beam={x:pointer.x,y:pointer.y,t:elapsed};if(target){state.enemies.splice(state.enemies.indexOf(target),1);state.combo++;points(70+Math.min(state.combo,10)*5,target.x,target.y)}else{state.combo=0;burst(pointer.x,pointer.y,red,6)}}if(game.id==='runes'&&state.mode==='input'){const i=runePositions.findIndex(p=>distance(p,pointer)<p.r+12);if(i<0)return;state.flash={i,t:elapsed};if(i===state.sequence[state.index]){state.index++;points(30,runePositions[i].x,runePositions[i].y);if(state.index===state.sequence.length){points(state.sequence.length*40,450,250);state.combo++;newRunes(state.sequence.length+1)}}else{points(-40,runePositions[i].x,runePositions[i].y);state.combo=0;newRunes(Math.max(3,state.sequence.length-1))}}if(game.id==='shadow'&&elapsed-state.cooldown>=5){state.cooldown=elapsed;state.decoy={...pointer,t:elapsed};burst(pointer.x,pointer.y,accent,24)}}
+function setText(id,value){const el=$(id),text=String(value);if(el.textContent!==text)el.textContent=text;}
+function step(dt){if(phase!=='playing')return;elapsed+=dt;if(elapsed>=game.duration){elapsed=game.duration;end(game.timeLimitMessage?.());return}const s=state,p=s.player;if(!game.update){p.x+=(pointer.x-p.x)*Math.min(1,dt*12);p.y+=(pointer.y-p.y)*Math.min(1,dt*12)}s.spawn-=dt;
+if(game.update){game.update(dt);if(phase!=='playing')return;setText('score',game.displayScore?.()??score);setText('timer',Math.ceil(game.duration-elapsed));return}
+if(game.id==='flight'){p.x=170;if(s.spawn<=0){const gap=Math.max(112,185-elapsed*1.3);s.items.push({x:W+55,y:rand(gap/2+25,H-gap/2-25),gap,passed:false,star:true});s.spawn=1.85}for(const g of s.items){g.x-=(205+elapsed*3)*dt;if(Math.abs(g.x-p.x)<34&&Math.abs(g.y-p.y)>g.gap/2-13&&!g.passed){hit();g.passed=true}if(g.star&&Math.hypot(g.x-p.x,g.y-p.y)<30){g.star=false;points(100,g.x,g.y)}if(g.x<p.x-38&&!g.passed){g.passed=true;s.combo++;points(125+Math.min(s.combo,10)*10,p.x,p.y)}}s.items=s.items.filter(g=>g.x>-60)}
+if(game.id==='rift'){if(s.spawn<=0){s.enemies.push(edge());s.spawn=Math.max(.23,1.05-elapsed*.02)}for(const e of s.enemies){const a=Math.atan2(250-e.y,450-e.x);e.x+=Math.cos(a)*(e.speed+elapsed*1.5)*dt;e.y+=Math.sin(a)*(e.speed+elapsed*1.5)*dt;if(phase==='playing'&&distance(e,{x:450,y:250})<47){e.dead=true;s.lives--;s.combo=0;burst(450,250,red,25);if(s.lives<=0)end('The core collapsed.')}}s.enemies=s.enemies.filter(e=>!e.dead);if(pointer.down)action()}
+if(game.id==='runes'&&s.mode==='watch'&&elapsed-s.show>s.sequence.length*.65+.4){s.mode='input';$('feedback').textContent='Repeat the sequence.'}
+if(game.id==='shadow'){s.history.push({x:p.x,y:p.y,t:elapsed});while(s.history.length>1&&s.history[1].t<elapsed-1.35)s.history.shift();const target=s.decoy&&elapsed-s.decoy.t<1.8?s.decoy:s.history[0];s.shadow.x+=(target.x-s.shadow.x)*dt*5;s.shadow.y+=(target.y-s.shadow.y)*dt*5;for(let i=0;i<s.items.length;i++){const trap=s.items[i];trap.x+=Math.sin(elapsed*1.2+i)*24*dt;trap.y+=Math.cos(elapsed+i)*20*dt;if(distance(p,trap)<30){hit();s.items[i]=crystal()}else if(distance(s.shadow,trap)<35){s.combo++;points(175+Math.min(8,s.combo)*15,trap.x,trap.y);s.items[i]=crystal()}}if(distance(p,s.shadow)<24&&elapsed>2)hit()}
+if(game.id==='orbit'){s.angle+=dt*(.45+elapsed*.018)*s.direction;const target=orbitPos(s.target);if(distance(p,target)<27){s.combo++;points(80+Math.min(s.combo,15)*10,target.x,target.y);s.target=(s.target+1)%8;s.lastHit=elapsed;if(s.target===0)s.direction*=-1}else if(elapsed-s.lastHit>2.1){s.combo=0;s.lastHit=elapsed;s.target=(s.target+1)%8;burst(target.x,target.y,red,8)}}
+if(phase!=='playing')return;trail.push({x:p.x,y:p.y});if(trail.length>19)trail.shift();setText('score',score);setText('timer',Math.ceil(game.duration-elapsed));const extra=$('extra');extra.innerHTML=game.id==='runes'?`<span>${s.mode==='watch'?'WATCH':'REPEAT'}</span><strong>${s.mode==='watch'?s.sequence.length:`${s.index}/${s.sequence.length}`}</strong>`:game.id==='orbit'?`COMBO <strong>×${s.combo}</strong>`:`LIVES <strong>${'●'.repeat(Math.max(0,s.lives))}</strong>`;}
+function orbitPos(i){const a=state.angle+i*Math.PI/4;return{x:450+280*Math.cos(a),y:250+160*Math.sin(a),r:17}}
+function circle(x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function line(x,y,a,b,color,width=2){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function diamond(x,y,r,color){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle=color;ctx.fillRect(-r/1.4,-r/1.4,r*1.4,r*1.4);ctx.restore()}
+function label(text,x,y,color=ink,size=15){ctx.fillStyle=color;ctx.font=`600 ${size}px monospace`;ctx.textAlign='center';ctx.fillText(text,x,y)}
+function sage(x,y){if(sprite.complete&&sprite.naturalWidth){const h=68,w=h*sprite.naturalWidth/sprite.naturalHeight;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,x-w/2,y-h/2,w,h);ctx.restore()}else{circle(x,y,12,accent);line(x-22,y+9,x+20,y+4,ink,4)}}
+function render(now,dt){ctx.fillStyle='#f5f7f2';ctx.fillRect(0,0,W,H);ctx.fillStyle='#dce3d7';for(let x=20;x<W;x+=28)for(let y=20;y<H;y+=28)ctx.fillRect(x,y,1.5,1.5);if(!state.player){sage(450,250);return}const s=state,p=s.player;if(game.draw)game.draw(now);
+if(game.id==='flight'){for(let i=0;i<16;i++){const x=(i*83-elapsed*95)%W;line((x+W)%W,65+i*27,(x+W)%W+32,65+i*27,'#dce6d6',2)}for(const g of s.items){ctx.fillStyle='#cad8c2';ctx.fillRect(g.x-20,0,40,g.y-g.gap/2);ctx.fillRect(g.x-20,g.y+g.gap/2,40,H);line(g.x-20,g.y-g.gap/2,g.x+20,g.y-g.gap/2,accent,4);line(g.x-20,g.y+g.gap/2,g.x+20,g.y+g.gap/2,accent,4);if(g.star)diamond(g.x,g.y,10,'#b78e44')}sage(p.x,p.y)}
+if(game.id==='rift'){circle(450,250,55,'#e0ebd8',accent);circle(450,250,34,null,accent);diamond(450,250,15,accent);for(const e of s.enemies){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(now*.002+e.r);ctx.fillStyle='#bd7770';ctx.fillRect(-e.r,-e.r,e.r*2,e.r*2);ctx.fillStyle='#f5f7f2';ctx.fillRect(-5,-5,10,10);ctx.restore()}if(s.beam&&elapsed-s.beam.t<.13){line(450,250,s.beam.x,s.beam.y,accent,5);circle(s.beam.x,s.beam.y,17,null,accent)}sage(450,315)}
+if(game.id==='runes'){let active=-1;if(s.mode==='watch'){const t=elapsed-s.show;const index=Math.floor(t/.65);if(t%.65<.47&&index<s.sequence.length)active=s.sequence[index]}else if(s.flash&&elapsed-s.flash.t<.22)active=s.flash.i;const symbols=['△','◇','×','○','+','□'];for(let i=0;i<6;i++){const r=runePositions[i],on=i===active;circle(r.x,r.y,42,on?'#d5e5ca':'#e8ede4');circle(r.x,r.y,r.r,on?accent:'#fff',accent);label(symbols[i],r.x,r.y+10,on?'white':ink,29)}sage(450,242);label(s.mode==='watch'?'WATCH THE RUNES':'YOUR TURN',450,309,accent,17)}
+if(game.id==='shadow'){for(const t of s.items){circle(t.x,t.y,32,'#e8cac5',red);circle(t.x,t.y,20,null,red);diamond(t.x,t.y,11,red)}circle(s.shadow.x,s.shadow.y,19,'#34473a');circle(s.shadow.x,s.shadow.y,7,'#fff');if(s.decoy&&elapsed-s.decoy.t<1.8)circle(s.decoy.x,s.decoy.y,29,null,accent);sage(p.x-32,p.y+22);label(elapsed-s.cooldown>=5?'DECOY READY':'DECOY RECHARGING',450,30,accent)}
+if(game.id==='orbit'){ctx.beginPath();ctx.ellipse(450,250,280,160,0,0,Math.PI*2);ctx.strokeStyle='#b6c6ae';ctx.setLineDash([5,9]);ctx.stroke();ctx.setLineDash([]);for(let i=0;i<8;i++){const q=orbitPos(i),on=i===s.target;circle(q.x,q.y,on?28:14,on?'#d6e7cb':'#e0e7dc',on?accent:undefined);if(on)diamond(q.x,q.y,12,accent);else circle(q.x,q.y,5,'#aabca1')}sage(450,250);label('FOLLOW THE NEXT RUNE',450,310,accent)}
+for(let i=0;i<trail.length;i++){ctx.globalAlpha=i/trail.length*.35;circle(trail[i].x,trail[i].y,2+i/5,accent)}ctx.globalAlpha=1;for(const b of particles){ctx.globalAlpha=Math.min(1,b.life*2);if(b.text)label(b.text,b.x,b.y,b.color,20);else circle(b.x,b.y,3,b.color)}ctx.globalAlpha=1;
+if(phase==='playing'&&!game.customCursor){ctx.save();ctx.globalCompositeOperation='difference';circle(pointer.x,pointer.y,8,'white');circle(pointer.x,pointer.y,18,null,'white');ctx.restore();if(game.id==='flight')circle(p.x,p.y,11,null,accent)} }
+function frame(now){
+    let remaining=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+    // Substeps keep movement and the round clock consistent on slower displays.
+    while(remaining>0&&phase==='playing'){
+        const dt=Math.min(.025,remaining);remaining-=dt;step(dt);
+        for(const b of particles){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}particles=particles.filter(b=>b.life>0);
+    }
+    if(phase==='playing'||renderDirty){render(now,0);renderDirty=false;}
+    requestAnimationFrame(frame);
+}
+function syncChaseTheme(){renderDirty=true;const root=document.documentElement;const isChase=game.id==="chase";root.classList.toggle("chase-theme",isChase);const theme=readTheme();root.classList.toggle("chase-dark",isChase&&(theme==="dark"||theme==="dark-mode"));}
+function readTheme(){try{return localStorage.getItem("theme")}catch{return null}}
+window.addEventListener('storage',event=>{
+    if(event.key==='theme')syncChaseTheme();
+    if(event.key==='sage-arcade-player'){if(document.activeElement!==$('handle'))$('handle').value=read('sage-arcade-player','');renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.scheduleRefresh()}
+    else if(event.key==='sage-arcade-ranks-'+gameScoreKey()||event.key==='sage-arcade-personal-'+gameScoreKey())renderRanks();
+});
+select(0);requestAnimationFrame(frame);
+window.addEventListener('online',()=>{if(game.id==='chase'){void chaseGlobalLeaderboard.refresh();void chaseGlobalLeaderboard.flush()}});
+setInterval(()=>{if(game.id==='chase'&&!document.hidden){void chaseGlobalLeaderboard.refresh();void chaseGlobalLeaderboard.flush()}},30000);
+
+$('game-search').addEventListener('input',event=>{const query=event.target.value.trim().toLowerCase();[...$('games').children].forEach((card,i)=>{card.hidden=!`${games[i].title} ${games[i].genre}`.toLowerCase().includes(query)});});
+
+
+
+
+
+if(document.documentElement.classList.contains('embedded-chase')){
+    window.addEventListener('message',event=>{
+        if(event.source!==window.parent||event.origin!==location.origin)return;
+        if(event.data?.type==='sage-arcade-pause'&&phase==='playing')pause();
+    });
+}

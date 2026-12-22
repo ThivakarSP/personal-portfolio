@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(new URLSearchParams(location.search).get("embed")==="chase")document.documentElement.classList.add("embedded-chase");</script><title>Sage Arcade — Thivakar S P</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="arcade.css">
+</head>
+<body>
+<header><a href="index.html" class="brand">Thivakar S P<span>/</span></a><a href="index.html" class="back">← Portfolio</a></header>
+<main>
+<section class="intro"><div><span class="eyebrow"><i></i> POCKET SAGE / ARCADE</span><h1>Play beyond<br>the <em>cursor.</em></h1><p>Twenty different challenges. One magical companion. Pick a game and chase the highest score.</p></div><img src="sage-flight.png" alt="Sage flying on her broom"></section>
+<div class="library-head"><h2>Game library</h2><label><span class="sr-only">Find a game</span><input id="game-search" type="search" placeholder="Find a game…"></label></div><div id="games" class="games" aria-label="Choose a game"></div>
+<section class="workspace" id="play"><div class="game-panel"><div class="game-head"><div><span id="genre" class="eyebrow"></span><h2 id="title"></h2></div><button id="pause" disabled>Pause</button></div><p id="instructions"></p><div class="stats"><div>SCORE <strong id="score">0</strong></div><div>TIME <strong id="timer">30</strong></div><div id="extra">COMBO <strong>—</strong></div><div>BEST <strong id="best">0</strong></div></div><div class="arena"><canvas id="canvas" width="900" height="500" tabindex="0" aria-label="Game arena"></canvas><div id="overlay" class="overlay"><div><span id="overlay-tag" class="eyebrow">READY TO PLAY</span><h2 id="overlay-title"></h2><p id="overlay-message"></p><button id="start" class="primary">Start round →</button></div></div></div><div class="foot"><span id="feedback" aria-live="polite">Choose a game to get started.</span><button id="restart">Restart</button></div></div><aside><div class="eyebrow" id="leaderboard-scope">LOCAL COMPETITION</div><h2>Leaderboard</h2><p id="leaderboard-description" aria-live="polite">Top five scores for this game on this browser.</p><label for="handle">Player name</label><input id="handle" maxlength="18" placeholder="Guest" autocomplete="nickname"><ol id="ranks"></ol><div class="medals"><span>PERSONAL BEST</span><strong id="record">0</strong><small id="leaderboard-hint">Every round counts. Challenge a friend on this device.</small></div></aside></section>
+<footer><span>POCKET SAGE / 20 GAMES</span><a href="index.html">Return to portfolio ↗</a></footer>
+</main><script src="arcade-advanced.js"></script><script src="arcade-sage-sprite.js"></script><script src="arcade-chase-art.js"></script><script src="arcade-chase.js"></script><script src="arcade-chase-leaderboard.js"></script><script src="arcade.js"></script></body></html>

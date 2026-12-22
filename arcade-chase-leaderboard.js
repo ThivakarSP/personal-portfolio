@@ -1,0 +1,94 @@
+'use strict';
+// Global competition for Spellbound Chase only. The other arcade games retain their local rankings.
+const chaseGlobalLeaderboard=(()=>{
+    const playerKey='sage-chase-player-id',outboxKey='sage-chase-outbox-v1';
+    const uuid=()=>{
+        if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+        const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+        const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+    };
+    let identity=null,rows=[],personal=null,personalHandle='',total=0,hasBoard=false,mode='connecting',flushing=false,requestVersion=0,debounce=null;
+    let transientQueue=[],transientOnly=false;
+    const callbacks=new Map();
+    function playerId(){
+        if(!identity){const saved=read(playerKey,'');identity=typeof saved==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(saved)?saved:uuid();save(playerKey,identity)}
+        return identity;
+    }
+    function guestName(){return `Guest-${playerId().slice(0,5).toUpperCase()}`}
+    function handleFor(name){return name&&name.trim()?name.trim():guestName()}
+    const validHandle=name=>/^[\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,17}$/u.test(name);
+    function apiUrl(){
+        const own=new URLSearchParams(location.search).get('sage_api');let parentOverride='';
+        try{if(window.parent!==window)parentOverride=new URLSearchParams(window.parent.location.search).get('sage_api')||window.parent.__POCKET_SAGE_API_URL__||'';}catch{}
+        const override=own||window.__POCKET_SAGE_API_URL__||parentOverride;
+        const base=override||(['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'http://localhost:8000':'https://pocket-sage-backend.onrender.com');
+        return String(base).replace(/\/+$/,'')+'/api/spellbound-chase/leaderboard';
+    }
+    function currentHandle(){return handleFor($('handle').value)}
+    function pending(){
+        const queue=transientOnly?transientQueue:read(outboxKey,[]);
+        return Array.isArray(queue)?queue.filter(item=>item&&typeof item.round_id==='string'&&typeof item.player_id==='string'):[];
+    }
+    function storePending(entries){
+        transientQueue=entries;
+        if(transientOnly)return;
+        try{localStorage.setItem(outboxKey,JSON.stringify(entries))}catch{transientOnly=true}
+    }
+    function removePending(id){storePending(pending().filter(item=>item.round_id!==id))}
+    function updateUi(){if(game.id==='chase')renderRanks()}
+    async function request(url,options={}){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+        try{
+            const response=await fetch(url,{cache:'no-store',...options,signal:controller.signal});
+            if(!response.ok){const error=new Error(`Leaderboard HTTP ${response.status}`);error.status=response.status;throw error}
+            return await response.json();
+        }finally{clearTimeout(timer)}
+    }
+    function acceptBoard(data,handle){
+        rows=Array.isArray(data.leaderboard)?data.leaderboard.filter(row=>row&&typeof row.handle==='string'&&Number.isFinite(row.score)).map(row=>({name:row.handle,score:row.score})).slice(0,5):[];
+        total=Number.isFinite(data.total_players)?data.total_players:rows.length;hasBoard=true;mode='online';
+        if(handle.toLowerCase()===currentHandle().toLowerCase()){personal=data.personal_best||null;personalHandle=handle}
+        updateUi();
+    }
+    async function refresh(){
+        const handle=currentHandle(),version=++requestVersion;
+        if(!hasBoard)mode='connecting';updateUi();
+        const params=new URLSearchParams();if(validHandle(handle)){params.set('player_id',playerId());params.set('handle',handle)}
+        try{const query=params.toString();const data=await request(`${apiUrl()}${query?'?'+query:''}`);if(version===requestVersion)acceptBoard(data,handle)}
+        catch{if(version===requestVersion){mode='offline';updateUi()}}
+    }
+    function queue(round,onResult){
+        const handle=handleFor(round.name);
+        if(!validHandle(handle)){onResult?.({kind:'invalid'});return}
+        const item={round_id:round.id,player_id:playerId(),handle,score:round.score,crystals:round.crystals,duration_ms:round.duration};
+        const entries=pending();if(!entries.some(entry=>entry.round_id===item.round_id))storePending([...entries,item]);
+        callbacks.set(item.round_id,onResult);updateUi();void flush();
+    }
+    async function flush(){
+        if(flushing)return;flushing=true;
+        try{
+            // Re-read the queue after each response so a newer round or another tab cannot lose its submission.
+            for(let i=0;i<8;i++){
+                const item=pending()[0];if(!item)break;
+                try{
+                    const data=await request(apiUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+                    removePending(item.round_id);++requestVersion;acceptBoard(data,item.handle);if(item.handle.toLowerCase()!==currentHandle().toLowerCase())void refresh();
+                    callbacks.get(item.round_id)?.({kind:'submitted',rank:data.personal_best?.rank??null,best:data.personal_best?.score??item.score});callbacks.delete(item.round_id);
+                }catch(error){
+                    if(error.status&&error.status>=400&&error.status<500&&error.status!==429){removePending(item.round_id);callbacks.get(item.round_id)?.({kind:'rejected'});callbacks.delete(item.round_id);continue}
+                    mode='offline';callbacks.get(item.round_id)?.({kind:'pending'});break;
+                }
+            }
+        }finally{flushing=false;updateUi()}
+    }
+    function activate(){ $('handle').placeholder=guestName();void refresh();void flush(); }
+    function scheduleRefresh(){clearTimeout(debounce);debounce=setTimeout(()=>{if(game.id==='chase')void refresh()},300)}
+    function presentation(localRows){
+        const count=pending().length,hasPending=count>0;
+        if(mode==='online')return {rows,scope:'GLOBAL COMPETITION',description:`Top five players worldwide · ${total} ranked${hasPending?` · Syncing ${count} pending`:''}.`};
+        if(hasBoard)return {rows,scope:'GLOBAL COMPETITION',description:`Last synced global scores${hasPending?' · Score sync pending':''}. Reconnecting…`};
+        return {rows:mode==='connecting'?[]:localRows,scope:mode==='connecting'?'GLOBAL COMPETITION':'LOCAL FALLBACK',description:mode==='connecting'?'Connecting to the global leaderboard…':`Global leaderboard unavailable. Showing browser scores${hasPending?' · Sync pending':''}.`};
+    }
+    function best(){return personal&&personalHandle.toLowerCase()===currentHandle().toLowerCase()?Number(personal.score)||0:0}
+    return {uuid,activate,scheduleRefresh,refresh,flush,queue,presentation,best,guestName};
+})();

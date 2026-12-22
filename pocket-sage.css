@@ -1,0 +1,2244 @@
+/* ═════════════════════════════════════════════════════════════════
+   Pocket Sage & Custom Inverted Cursor — Shared Stylesheet
+   Monochrome (#000 / #fff) + Selective Color Anchor (#00E5FF / #FFB300 / #00E676)
+   ═════════════════════════════════════════════════════════════════ */
+
+:root {
+    --sage-accent: #81947C;
+    --sage-accent-rgb: 129, 148, 124;
+    --sage-amber: #FFB300;
+    --sage-emerald: #00E676;
+}
+
+/* ── Custom Inverted Dot Cursor ── */
+@media (hover: hover) and (pointer: fine) {
+    html,
+    body,
+    * {
+        cursor: none !important;
+    }
+}
+
+.inverted-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2147483647;
+    mix-blend-mode: difference;
+    opacity: 0;
+    transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+    transition: width 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                height 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.15s ease;
+    will-change: transform, width, height;
+}
+
+.inverted-cursor.is-visible {
+    opacity: 1;
+}
+
+.inverted-cursor.is-hovering {
+    width: 36px;
+    height: 36px;
+}
+
+.inverted-cursor.is-clicking {
+    width: 12px;
+    height: 12px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    html,
+    body,
+    * {
+        cursor: auto !important;
+    }
+    .inverted-cursor {
+        display: none !important;
+    }
+}
+
+/* ── Sage Single-Layer Fixed Stage, Docks & Bubble ── */
+.sage-dock-slot {
+    width: 78px;
+    height: 84px;
+    flex-shrink: 0;
+    position: relative;
+    pointer-events: none !important;
+}
+
+/* Align the open book with Sage's seated ledge. */
+.sage-spellbook {
+    --book-cover: #313a2f;
+    --book-paper: #e8e8df;
+    --book-script: #6a7568;
+    position: absolute;
+    top: 68%;
+    left: 50%;
+    width: 56px;
+    height: 17px;
+    transform: translate(-50%, -1px);
+    display: flex;
+    justify-content: center;
+}
+
+.sage-spellbook::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: calc(50% + 4px);
+    width: 4px;
+    height: 10px;
+    background: var(--sage-accent);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+
+.sage-spellbook-page {
+    box-sizing: border-box;
+    width: 27px;
+    height: 15px;
+    border: 1px solid var(--book-cover);
+    border-bottom-width: 3px;
+    border-radius: 2px 3px 1px 2px;
+    background:
+        linear-gradient(var(--book-script), var(--book-script)) 5px 4px / 14px 1px no-repeat,
+        linear-gradient(var(--book-script), var(--book-script)) 5px 7px / 10px 1px no-repeat,
+        var(--book-paper);
+    transform: skewY(10deg);
+}
+
+.sage-spellbook-page + .sage-spellbook-page { transform: skewY(-10deg); }
+
+.sage-spellbook-sparks {
+    display: none;
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    width: 3px;
+    height: 3px;
+    background: var(--sage-accent);
+    box-shadow: 14px -11px 0 -0.5px var(--sage-accent), 29px 1px 0 var(--sage-accent);
+    transform: translateY(-6px);
+}
+
+body:has(#sage-follower.flying) .sage-spellbook-sparks { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+    body:has(#sage-follower.flying) .sage-spellbook {
+        animation: sage-book-hover 2.8s ease-in-out infinite;
+    }
+
+    .sage-spellbook-sparks { animation: sage-book-sparks 2.8s ease-out infinite; }
+}
+
+@keyframes sage-book-hover {
+    0%, 100% { transform: translate(-50%, -1px); }
+    50% { transform: translate(-50%, -9px); }
+}
+
+@keyframes sage-book-sparks {
+    0% { opacity: 0; transform: translateY(0); }
+    28% { opacity: .9; }
+    80%, 100% { opacity: 0; transform: translateY(-16px); }
+}
+
+.sage-corner-dock {
+    position: fixed;
+    right: 2rem;
+    bottom: 5.15rem;
+    width: 72px;
+    height: 72px;
+    pointer-events: none !important;
+    z-index: 9500;
+}
+
+body:not(.sage-subpage) .sage-corner-dock {
+    bottom: 5.8rem;
+}
+
+.sage-sprite {
+    width: 220px;
+    height: 220px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    pointer-events: none !important;
+    overflow: visible;
+    transform-origin: center center;
+    will-change: transform;
+}
+
+.sage-sprite canvas,
+.sage-sprite svg,
+#sage-follower canvas,
+#sage-follower svg {
+    pointer-events: none !important;
+}
+
+#sage-follower {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9610;
+    pointer-events: none !important;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: opacity 0.2s ease;
+    transform: translate3d(-200px, -200px, 0);
+}
+
+#sage-follower.is-ready {
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+    .sage-corner-dock {
+        right: 1rem;
+        bottom: 4.5rem;
+        width: 64px;
+        height: 64px;
+    }
+    body:not(.sage-subpage) .sage-corner-dock {
+        bottom: 8.6rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sage-follower {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* ── Sage Section Speech Bubble ── */
+#sage-bubble {
+    position: absolute;
+    pointer-events: auto;
+    bottom: calc(100% + 8px);
+    right: 0;
+    width: max-content;
+    max-width: min(260px, 82vw);
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+    will-change: opacity, transform;
+    user-select: none;
+    z-index: 9612;
+}
+
+#sage-bubble.flip-below {
+    bottom: auto;
+    top: calc(100% + 8px);
+}
+
+#sage-bubble.flip-right {
+    right: auto;
+    left: 0;
+}
+
+#sage-bubble.is-welcome {
+    bottom: calc(100% + 92px);
+    top: auto;
+    right: auto;
+    left: 50%;
+    max-width: min(320px, 86vw);
+    padding: 10px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: center;
+    transform: translateX(-50%) translateY(6px);
+}
+
+#sage-bubble.is-welcome.visible {
+    transform: translateX(-50%) translateY(0);
+}
+
+@media (max-height: 700px) {
+    #sage-bubble.is-welcome {
+        bottom: calc(100% + 74px);
+    }
+}
+
+body.dark-mode #sage-bubble {
+    background: #0a0a0a;
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+#sage-bubble.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+#sage-bubble:focus-visible {
+    outline: 2px solid var(--text-main, #000000);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sage-bubble {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* ── Floating Action Bar (Recall Pill + Ask Sage Launcher) ── */
+.sage-action-bar {
+    position: fixed;
+    right: 2rem;
+    bottom: 1.8rem;
+    z-index: 9502;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+}
+
+.sage-launcher,
+.sage-recall-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0.56rem 0.95rem;
+    border-radius: 999px;
+    border: 1.5px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, background 0.2s ease, color 0.2s ease, visibility 0.22s;
+}
+
+.sage-recall-pill {
+    padding: 0.54rem 0.88rem;
+    font-size: 0.72rem;
+    opacity: 0.9;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.sage-recall-pill.is-resting {
+    background: #000000;
+    color: #ffffff;
+    opacity: 1;
+}
+
+.sage-launcher.is-visible,
+.sage-recall-pill.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.sage-launcher:not(.is-visible) {
+    display: none;
+}
+
+.sage-launcher:hover,
+.sage-recall-pill:hover {
+    background: #000000;
+    color: #ffffff;
+    opacity: 1;
+}
+
+body.dark-mode .sage-launcher,
+body.dark-mode .sage-recall-pill {
+    background: #0a0a0a;
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+body.dark-mode .sage-recall-pill.is-resting {
+    background: #ffffff;
+    color: #000000;
+}
+
+body.dark-mode .sage-launcher:hover,
+body.dark-mode .sage-recall-pill:hover {
+    background: #ffffff;
+    color: #000000;
+}
+
+.sage-launcher:focus-visible,
+.sage-recall-pill:focus-visible {
+    outline: 2px solid var(--text-main, #000000);
+    outline-offset: 3px;
+}
+
+.sage-launcher-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.sage-launcher-dot.is-warming {
+    animation: sagePulse 1s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+    .sage-action-bar {
+        right: 1rem;
+        bottom: 1.25rem;
+    }
+    .sage-launcher,
+    .sage-recall-pill {
+        padding: 0.52rem 0.85rem;
+        font-size: 0.72rem;
+    }
+    /* On index.html when bottom-nav is visible at center, keep bar clear of bottom-nav */
+    body:not(.sage-subpage) .sage-action-bar {
+        bottom: 5.1rem;
+    }
+}
+
+/* Subtle Rest / Wake button inside chat header */
+.rag-header-btn.sage-rest-btn {
+    opacity: 0.55;
+    transition: opacity 0.18s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rag-widget:hover .rag-header-btn.sage-rest-btn,
+.sage-drawer:hover .rag-header-btn.sage-rest-btn,
+.rag-header-btn.sage-rest-btn:focus-visible,
+.rag-header-btn.sage-rest-btn.is-resting {
+    opacity: 1;
+}
+
+.rag-header-btn.sage-rest-btn.is-resting {
+    background: #000000;
+    color: #ffffff;
+    border-color: #000000;
+}
+
+body.dark-mode .rag-header-btn.sage-rest-btn.is-resting {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+}
+
+@media (hover: none) {
+    .rag-header-btn.sage-rest-btn {
+        opacity: 0.9;
+    }
+}
+
+/* ── Shared Chat Widget & Floating Drawer ── */
+.rag-widget {
+    position: relative;
+    contain: layout style;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    border-radius: 16px;
+    padding: 1.35rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+    height: 550px;
+    max-height: 550px;
+    font-family: 'Outfit', system-ui, sans-serif;
+    color: #000000;
+}
+
+body.dark-mode .rag-widget {
+    background: rgba(10, 10, 10, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    color: #f0f0f0;
+}
+
+@media (max-height: 850px) and (min-width: 1024px) {
+    .rag-widget {
+        height: 450px;
+        max-height: 450px;
+    }
+}
+
+@media (max-width: 480px) {
+    .rag-widget {
+        height: 400px;
+        max-height: 400px;
+    }
+}
+
+/* Floating Drawer variant for subpages / scrolled chat */
+.sage-drawer {
+    position: fixed;
+    right: 2rem;
+    bottom: 5.25rem;
+    width: min(400px, calc(100vw - 2rem));
+    height: min(540px, calc(100vh - 7rem));
+    max-height: calc(100vh - 7rem);
+    z-index: 9600;
+    background: #ffffff;
+    border: 1.5px solid #000000;
+    border-radius: 16px;
+    padding: 1.15rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    font-family: 'Outfit', system-ui, sans-serif;
+    color: #000000;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(0.98);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+}
+
+body.dark-mode .sage-drawer {
+    background: #0a0a0a;
+    border-color: #ffffff;
+    color: #f0f0f0;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.sage-drawer.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+    .sage-drawer {
+        right: 0.75rem;
+        left: 0.75rem;
+        width: auto;
+        bottom: 4.75rem;
+        height: min(500px, calc(100vh - 6.5rem));
+    }
+    body:not(.sage-subpage) .sage-drawer {
+        bottom: 8.2rem;
+        height: min(460px, calc(100vh - 9.5rem));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sage-drawer,
+    .sage-launcher {
+        transition: none !important;
+    }
+}
+
+.rag-header {
+    font-weight: 600;
+    font-size: 1.05rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    padding-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+body.dark-mode .rag-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.rag-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.rag-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.rag-header-title {
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.rag-header-subtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 400;
+    color: var(--text-dim, #666666);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rag-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+    opacity: 0.7;
+}
+
+.rag-status-dot.is-ready {
+    opacity: 1;
+    background: var(--sage-accent);
+    box-shadow: 0 0 8px rgba(var(--sage-accent-rgb), 0.72);
+}
+
+.rag-status-dot.is-warming,
+.rag-status-dot.is-busy {
+    background: var(--sage-amber);
+    box-shadow: 0 0 8px rgba(255, 179, 0, 0.65);
+    animation: sagePulse 0.9s ease-in-out infinite;
+}
+
+.rag-status-dot.is-celebrate {
+    background: var(--sage-emerald);
+    box-shadow: 0 0 8px rgba(0, 230, 118, 0.7);
+}
+
+.rag-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.rag-header:has(.sage-dock-slot) { container-type: inline-size; }
+@container (max-width: 430px) {
+    .rag-header-left:has(.sage-dock-slot) { flex: 1; }
+    .rag-header-left:has(.sage-dock-slot) .rag-header-text { padding-bottom: 32px; }
+    .rag-header-left:has(.sage-dock-slot) + .rag-header-actions {
+        position: absolute;
+        left: 88px;
+        top: 53px;
+        gap: 4px;
+    }
+    .rag-header-actions .rag-header-btn { padding-inline: .35rem; }
+}
+.rag-header:has(.sage-dock-slot) { position: relative; }
+
+.rag-header-btn {
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    color: inherit;
+    border-radius: 6px;
+    padding: 0.25rem 0.55rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rag-header-btn:hover {
+    background: #000000;
+    color: #ffffff;
+    border-color: #000000;
+}
+
+body.dark-mode .rag-header-btn {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+body.dark-mode .rag-header-btn:hover {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+}
+
+.rag-messages {
+    flex-grow: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-right: 0.35rem;
+}
+
+.rag-message-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+}
+
+.rag-message-wrap.user {
+    flex-direction: row-reverse;
+}
+
+.rag-message {
+    max-width: 85%;
+    padding: 0.72rem 0.95rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    line-height: 1.48;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.rag-message.ai {
+    background: #ffffff;
+    border: 1px solid #000000;
+    color: #000000;
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+}
+
+body.dark-mode .rag-message.ai {
+    background: #000000;
+    border: 1px solid #ffffff;
+    color: #ffffff;
+}
+
+.rag-message.user {
+    background: #000000;
+    color: #ffffff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+}
+
+body.dark-mode .rag-message.user {
+    background: #ffffff;
+    color: #000000;
+}
+
+.rag-message.is-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.76rem;
+    border-style: dashed;
+    opacity: 0.9;
+}
+
+.rag-sources {
+    margin-top: 0.45rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed rgba(0, 0, 0, 0.22);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-dim, #666666);
+}
+
+body.dark-mode .rag-sources {
+    border-top-color: rgba(255, 255, 255, 0.25);
+}
+
+.rag-retry-row {
+    margin-top: 0.55rem;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.rag-retry-btn {
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #000000;
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    transition: opacity 0.15s ease;
+}
+
+.rag-retry-btn:hover {
+    opacity: 0.82;
+}
+
+body.dark-mode .rag-retry-btn {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+}
+
+.rag-suggestions {
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.2rem 0 0;
+    flex-wrap: wrap;
+}
+
+.rag-suggestions-label {
+    width: 100%;
+    font-size: 0.74rem;
+    color: var(--text-dim, #666666);
+    padding-left: 0.15rem;
+}
+
+.rag-chip {
+    background: #ffffff;
+    border: 1px solid #000000;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.65rem;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    font-family: inherit;
+    color: #000000;
+}
+
+.rag-chip:hover {
+    background: #000000;
+    color: #ffffff;
+    border-color: #000000;
+}
+
+body.dark-mode .rag-chip {
+    background: #000000;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+body.dark-mode .rag-chip:hover {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+}
+
+.rag-input-area {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.rag-input {
+    flex-grow: 1;
+    min-width: 0;
+    padding: 0.75rem 0.95rem;
+    border: 1.5px solid #000000;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #000000;
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.rag-input::placeholder {
+    color: var(--text-dim, #666666);
+}
+
+body.dark-mode .rag-input {
+    background: #000000;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+.rag-input:focus,
+.rag-input:focus-visible {
+    outline: 3px solid var(--primary, #000000) !important;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.rag-send {
+    background: #000000;
+    color: #ffffff;
+    border: 1.5px solid #000000;
+    border-radius: 8px;
+    padding: 0 1rem;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: transform 0.15s, opacity 0.2s;
+}
+
+body.dark-mode .rag-send {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+}
+
+.rag-send:hover:not(:disabled) {
+    opacity: 0.85;
+}
+
+.rag-send:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.rag-send:disabled {
+    opacity: 0.45;
+}
+
+.rag-messages::-webkit-scrollbar {
+    width: 4px;
+}
+
+.rag-messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.rag-messages::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.16);
+    border-radius: 4px;
+}
+
+body.dark-mode .rag-messages::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Typing & Thinking Indicators ── */
+.typing-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 0.9em;
+    background: var(--text-dim, #666666);
+    border-radius: 1px;
+    margin-left: 2px;
+    vertical-align: middle;
+}
+
+.thinking-dots {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0.35rem 0.2rem;
+}
+
+.thinking-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-main, #000000);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .rag-message {
+        animation: sageMsgSlideIn 0.26s ease-out both;
+    }
+    .typing-cursor {
+        animation: sageBlink 0.7s step-end infinite;
+    }
+    .thinking-dots span:nth-child(1) {
+        animation: sageDotBounce 1.2s ease-in-out infinite 0s;
+    }
+    .thinking-dots span:nth-child(2) {
+        animation: sageDotBounce 1.2s ease-in-out infinite 0.2s;
+    }
+    .thinking-dots span:nth-child(3) {
+        animation: sageDotBounce 1.2s ease-in-out infinite 0.4s;
+    }
+}
+
+@keyframes sageMsgSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sageBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+@keyframes sageDotBounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes sagePulse {
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* ── Two-Stage Full-Screen Welcome Landing ── */
+html.sage-intro-pending .content-layer {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.content-layer {
+    transition: opacity 0.45s ease;
+}
+
+#sage-welcome-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 9590;
+    overflow: hidden;
+    --paper: #fff;
+    --ink: #000;
+    background: radial-gradient(circle, color-mix(in srgb, var(--ink) 10%, transparent) .8px, transparent 1px) center / 22px 22px, var(--paper);
+    color: var(--ink);
+    font: 500 1rem Outfit, Arial, sans-serif;
+    display: grid;
+    grid-template-columns: 56% 44%;
+    align-items: center;
+    padding: 0 9vw;
+    transition: opacity .45s ease;
+    user-select: none;
+}
+body.dark-mode #sage-welcome-stage { --paper: #0d0d0d; --ink: #f0f0f0; }
+#sage-welcome-stage.is-exiting { opacity: 0; pointer-events: none; }
+.sage-mast, .sage-foot, .sage-art {
+    font: 12px 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+}
+.sage-mast, .sage-foot {
+    position: absolute;
+    inset-inline: 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.sage-mast { top: 5%; }
+.sage-mast strong { font: 800 32px Outfit, sans-serif; letter-spacing: -.09em; }
+.sage-foot { bottom: 6%; gap: 3vw; }
+.sage-foot i {
+    flex: 1;
+    height: 2px;
+    background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+.is-counting .sage-foot i::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform-origin: left;
+    animation: sage-progress var(--welcome-time) linear both;
+}
+@keyframes sage-progress { from { transform: scaleX(0); } }
+.sage-welcome-copy { grid-area: 1 / 1; }
+.sage-hello { font-size: min(2.4vw,5vh); letter-spacing: -.04em; }
+.sage-name {
+    font-size: min(5.2vw,13vh);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -.075em;
+    margin-left: -.04em;
+}
+.sage-role { font-size: min(1.65vw,4vh); margin-top: 1em; letter-spacing: -.025em; max-width: 33ch; line-height: 1.45; }
+#sage-welcome-stage button {
+    margin-top: min(5vh,3vw);
+    display: inline-flex;
+    align-items: center;
+    gap: 24px;
+    padding: 0 24px;
+    height: clamp(42px,7vh,62px);
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 99px;
+    font: 600 17px Outfit, sans-serif;
+    transition: background .25s, color .25s;
+}
+#sage-welcome-stage button span { font: 26px Arial; }
+#sage-welcome-stage button:hover { transform: translateY(-2px); }
+.sage-art { grid-area: 1 / 2; justify-self: center; position: relative; text-align: center; }
+.sage-sun {
+    width: min(29vw,51vh);
+    aspect-ratio: 1;
+    background: var(--paper);
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 50%;
+    position: relative;
+}
+.sage-sun i {
+    position: absolute;
+    inset: 28% -19%;
+    border: 1px solid var(--ink);
+    border-radius: 50%;
+    transform: rotate(-25deg);
+}
+.sage-sun i + i { transform: rotate(-33deg); opacity: .35; }
+.sage-sun i:first-child::before {
+    content: "";
+    position: absolute;
+    background: var(--ink);
+    width: 3%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    left: 12%;
+    top: 12%;
+}
+.sage-sun b { position: absolute; top: 2%; left: 4%; font-size: min(4vw,7vh); }
+.sage-sun b:last-child { top: 78%; left: 94%; font-size: min(2.6vw,5vh); }
+@media (max-aspect-ratio: 1/1) {
+    #sage-welcome-stage {
+        grid-template-columns: 100%;
+        align-content: center;
+        gap: 5vh;
+        text-align: center;
+        padding: 0 3vw;
+    }
+    .sage-art { grid-area: 1 / 1; }
+    .sage-sun { width: min(57vw,30vh); }
+    .sage-sun b { font-size: 4vh; }
+    .sage-sun b:last-child { font-size: 3vh; }
+    .sage-welcome-copy { grid-area: 2 / 1; }
+    .sage-hello { font-size: min(5vw,3vh); }
+    .sage-name { font-size: min(11vw,7vh); }
+    .sage-role { font-size: min(4.6vw,2.7vh); margin-inline: auto; }
+    #sage-welcome-stage button { margin-top: 3vh; }
+}
+@media (max-width: 900px), (max-height: 500px) {
+    .sage-mast, .sage-foot, .sage-art { font-size: 10px; }
+    .sage-mast strong { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .content-layer,
+    #sage-welcome-stage {
+        transition: none !important;
+    }
+}
+
+/* ── Audience Segmented Toggle (Recruiter | Engineer) ── */
+.sage-chat-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.1rem;
+    flex-wrap: wrap;
+}
+
+.sage-audience-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(0, 0, 0, 0.28);
+    border-radius: 999px;
+    padding: 2px;
+    background: transparent;
+}
+
+body.dark-mode .sage-audience-group {
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.sage-audience-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim, #666666);
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.66rem;
+    font-weight: 700;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.sage-audience-btn:hover {
+    color: var(--text-main, #000000);
+}
+
+.sage-audience-btn.is-active {
+    background: #000000;
+    color: #ffffff;
+}
+
+body.dark-mode .sage-audience-btn:hover {
+    color: #ffffff;
+}
+
+body.dark-mode .sage-audience-btn.is-active {
+    background: #ffffff;
+    color: #000000;
+}
+
+/* ── Sound Toggle Button ── */
+.rag-header-btn.sage-sound-btn.is-enabled {
+    background: #000000;
+    color: #ffffff;
+    border-color: #000000;
+}
+
+body.dark-mode .rag-header-btn.sage-sound-btn.is-enabled {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+}
+
+/* ── 30-Second Guided Tour HUD & Highlight ── */
+.sage-tour-hud {
+    position: fixed;
+    left: 50%;
+    bottom: 5.5rem;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 10002;
+    width: min(560px, calc(100vw - 2rem));
+    background: #ffffff;
+    color: #000000;
+    border: 1.5px solid #000000;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+}
+
+body.dark-mode .sage-tour-hud {
+    background: #0a0a0a;
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.sage-tour-hud.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+
+.sage-tour-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.sage-tour-step {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-dim, #666666);
+}
+
+.sage-tour-pitch {
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.38;
+}
+
+.sage-tour-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.sage-tour-highlight {
+    outline: 2px solid #000000 !important;
+    outline-offset: 6px;
+    transition: outline-color 0.25s ease;
+}
+
+body.dark-mode .sage-tour-highlight {
+    outline-color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+    .sage-tour-hud {
+        bottom: 8.8rem;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .sage-tour-actions {
+        justify-content: flex-end;
+    }
+}
+
+/* ── 404 Rescue Actions ── */
+.sage-404-rescue {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: 1.75rem;
+}
+
+.sage-404-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.65rem 1.2rem;
+    border-radius: 6px;
+    border: 1.5px solid var(--primary, #000000);
+    background: transparent;
+    color: var(--text-main, #000000);
+    text-decoration: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.sage-404-btn:hover {
+    background: var(--primary, #000000);
+    color: var(--bg, #ffffff);
+    transform: translateY(-2px);
+}
+
+.sage-404-btn.is-primary {
+    background: var(--primary, #000000);
+    color: var(--bg, #ffffff);
+}
+
+.sage-404-btn.is-primary:hover {
+    opacity: 0.86;
+}
+
+/* ── Selective Color-Lens System ── */
+.c4-img-frame img,
+.tech-node i {
+    filter: grayscale(100%);
+    transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.c4-img-frame:hover img,
+.c4-img-frame.is-lens-lit img,
+.tech-node:hover i,
+.tech-node.is-lens-lit i {
+    filter: grayscale(0%);
+}
+
+.dossier-item,
+.arch-diagram-box,
+.tech-node {
+    transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+
+.dossier-item.is-lens-lit,
+.arch-diagram-box.is-lens-lit {
+    border-color: var(--sage-accent) !important;
+    background-image: radial-gradient(240px circle at var(--lens-x, 50%) var(--lens-y, 50%), rgba(var(--sage-accent-rgb), 0.11), transparent 72%);
+}
+
+.dossier-item.is-lens-lit .pipe-node,
+.dossier-item:hover .pipe-node,
+.arch-diagram-box.is-lens-lit .p-node:hover {
+    border-color: var(--sage-accent) !important;
+}
+
+.dossier-item.is-lens-lit .tag-cyan,
+.dossier-item:hover .tag-cyan {
+    border-color: var(--sage-accent) !important;
+    box-shadow: 0 0 0 1px rgba(var(--sage-accent-rgb), 0.35);
+}
+
+.dossier-item.is-lens-lit .tag-amber,
+.dossier-item:hover .tag-amber {
+    border-color: var(--sage-amber) !important;
+    box-shadow: 0 0 0 1px rgba(255, 179, 0, 0.35);
+}
+
+.dossier-item.is-lens-lit .tag-emerald,
+.dossier-item:hover .tag-emerald {
+    border-color: var(--sage-emerald) !important;
+    box-shadow: 0 0 0 1px rgba(0, 230, 118, 0.35);
+}
+
+.dossier-item.is-lens-lit .tag-violet,
+.dossier-item:hover .tag-violet {
+    border-color: #B388FF !important;
+    box-shadow: 0 0 0 1px rgba(179, 136, 255, 0.35);
+}
+
+.dossier-item.is-lens-lit .tag-orange,
+.dossier-item:hover .tag-orange {
+    border-color: #FF8A65 !important;
+    box-shadow: 0 0 0 1px rgba(255, 138, 101, 0.35);
+}
+
+/* ── Chat Bar Play, Trophy & Earned Accent Switcher ── */
+.sage-chat-right-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.sage-mini-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.28);
+    color: var(--text-main, #000000);
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 700;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+body.dark-mode .sage-mini-tool {
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+}
+
+.sage-mini-tool:hover {
+    border-color: var(--sage-accent);
+    background: rgba(var(--sage-accent-rgb), 0.14);
+}
+
+.sage-accent-switcher {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 999px;
+}
+
+body.dark-mode .sage-accent-switcher {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+.sage-accent-switcher.is-unlocked {
+    display: inline-flex;
+}
+
+.sage-accent-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    padding: 0;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.sage-accent-dot.is-active {
+    transform: scale(1.2);
+    border-color: var(--text-main, #000000);
+}
+
+body.dark-mode .sage-accent-dot.is-active {
+    border-color: #ffffff;
+}
+
+/* ── Chromatic Hunt Overlay-Free Nodes, Splashes & HUD ── */
+.sage-hunt-node {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    padding: 0;
+    z-index: 9520;
+    pointer-events: auto !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sage-hunt-node-ring {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0, 0, 0, 0.28);
+    background: rgba(0, 0, 0, 0.04);
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    pointer-events: none;
+}
+
+body.dark-mode .sage-hunt-node-ring {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.sage-hunt-node.is-revealed .sage-hunt-node-ring,
+.sage-hunt-node:hover .sage-hunt-node-ring,
+.sage-hunt-node:focus-visible .sage-hunt-node-ring {
+    transform: scale(1.42);
+    border-color: var(--sage-accent);
+    background: radial-gradient(circle, var(--sage-accent) 0%, rgba(var(--sage-accent-rgb), 0.28) 65%, transparent 100%);
+    box-shadow: 0 0 18px rgba(var(--sage-accent-rgb), 0.8);
+}
+
+.sage-hunt-splash {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    border: 2px solid var(--sage-accent);
+    background: radial-gradient(circle, rgba(var(--sage-accent-rgb), 0.45) 0%, transparent 70%);
+    pointer-events: none !important;
+    z-index: 9519;
+    animation: sageSplashOut 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sageSplashOut {
+    from { opacity: 0.95; transform: scale(0.5); }
+    to { opacity: 0; transform: scale(2.2); }
+}
+
+.sage-hunt-hud {
+    position: fixed;
+    top: 1.1rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 9630;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0.95rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #000000;
+    border: 1.5px solid var(--sage-accent);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 16px rgba(var(--sage-accent-rgb), 0.22);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+body.dark-mode .sage-hunt-hud {
+    background: #0a0a0a;
+    color: #ffffff;
+}
+
+.sage-hunt-hud.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+
+.sage-hunt-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.sage-hunt-stat-accent {
+    color: var(--sage-accent);
+}
+
+/* ── Chromatic Hunt Leaderboard & Score Card ── */
+.sage-leaderboard-card {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -48%) scale(0.97);
+    z-index: 9640;
+    width: min(420px, calc(100vw - 2rem));
+    background: #ffffff;
+    color: #000000;
+    border: 1.5px solid #000000;
+    border-radius: 14px;
+    padding: 1.2rem 1.25rem;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.24);
+    font-family: 'Outfit', system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+body.dark-mode .sage-leaderboard-card {
+    background: #0a0a0a;
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7);
+}
+
+.sage-leaderboard-card.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: auto;
+}
+
+.sage-lb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+    padding-bottom: 0.65rem;
+}
+
+body.dark-mode .sage-lb-header {
+    border-bottom-color: rgba(255, 255, 255, 0.16);
+}
+
+.sage-lb-title {
+    font-weight: 800;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sage-lb-badge {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sage-accent);
+    box-shadow: 0 0 8px rgba(var(--sage-accent-rgb), 0.75);
+}
+
+.sage-lb-summary {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.76rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--sage-accent);
+    border-radius: 8px;
+    background: rgba(var(--sage-accent-rgb), 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sage-lb-form {
+    display: flex;
+    gap: 0.45rem;
+}
+
+.sage-lb-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.48rem 0.7rem;
+    border: 1.5px solid var(--text-main, #000000);
+    border-radius: 6px;
+    background: var(--bg, #ffffff);
+    color: var(--text-main, #000000);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+}
+
+body.dark-mode .sage-lb-input {
+    background: #000000;
+    color: #ffffff;
+    border-color: #ffffff;
+}
+
+.sage-lb-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim, #666666);
+    min-height: 1em;
+}
+
+.sage-lb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.74rem;
+}
+
+.sage-lb-table th,
+.sage-lb-table td {
+    text-align: left;
+    padding: 0.38rem 0.35rem;
+    border-bottom: 1px dashed rgba(0, 0, 0, 0.14);
+}
+
+body.dark-mode .sage-lb-table th,
+body.dark-mode .sage-lb-table td {
+    border-bottom-color: rgba(255, 255, 255, 0.15);
+}
+
+.sage-lb-table th {
+    font-size: 0.66rem;
+    color: var(--text-dim, #666666);
+    text-transform: uppercase;
+}
+
+.sage-lb-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* ── Dedicated #chromatic-hunt Arena & Rules Briefing ── */
+.sage-hunt-arena {
+    max-width: 1120px;
+    margin: 2.2rem auto 0;
+    border: 1.5px solid var(--text-main, #000000);
+    border-radius: 16px;
+    background: var(--bg, #ffffff);
+    color: var(--text-main, #000000);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+body.dark-mode .sage-hunt-arena {
+    background: #080808;
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+}
+
+.sage-arena-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.15rem;
+    padding: 0.72rem 1.1rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+    background: rgba(0, 0, 0, 0.025);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    z-index: 3;
+}
+
+body.dark-mode .sage-arena-topbar {
+    border-bottom-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.sage-arena-compass-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.sage-arena-dock {
+    display: none;
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
+    border-radius: 50%;
+    border: 1px dashed rgba(0, 0, 0, 0.25);
+    background: rgba(var(--sage-accent-rgb), 0.06);
+}
+
+.sage-hunt-arena[data-hunt-state="playing"] .sage-arena-dock {
+    display: inline-flex;
+}
+
+body.dark-mode .sage-arena-dock {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+.sage-arena-title-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sage-arena-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--sage-accent);
+}
+
+.sage-arena-pb {
+    font-size: 0.7rem;
+    color: var(--text-dim, #666666);
+}
+
+.sage-arena-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.95rem;
+    flex-wrap: wrap;
+}
+
+.sage-arena-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.sage-arena-stage {
+    position: relative;
+    min-height: 365px;
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    background-image: radial-gradient(rgba(0, 0, 0, 0.13) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+body.dark-mode .sage-arena-stage {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+}
+
+.sage-hunt-briefing {
+    max-width: 580px;
+    width: calc(100% - 2rem);
+    margin: auto;
+    padding: 1.55rem 1.7rem;
+    border: 1.5px solid var(--text-main, #000000);
+    border-radius: 14px;
+    background: var(--bg, #ffffff);
+    color: var(--text-main, #000000);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    z-index: 2;
+}
+
+body.dark-mode .sage-hunt-briefing {
+    background: #0c0c0c;
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.sage-hunt-arena[data-hunt-state="playing"] .sage-hunt-briefing {
+    display: none;
+}
+
+.sage-briefing-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.sage-briefing-kicker {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--sage-accent);
+    text-transform: uppercase;
+}
+
+.sage-briefing-head h3 {
+    margin: 0;
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.sage-briefing-rules {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.sage-briefing-rules li strong {
+    color: var(--text-main, #000000);
+}
+
+.sage-briefing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.2rem;
+}
+
+.sage-arena-start-btn {
+    padding: 0.68rem 1.3rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--sage-accent);
+    background: var(--text-main, #000000);
+    color: var(--bg, #ffffff);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    box-shadow: 0 0 16px rgba(var(--sage-accent-rgb), 0.28);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.sage-arena-start-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 22px rgba(var(--sage-accent-rgb), 0.55);
+}
+
+.sage-arena-secondary-btn {
+    padding: 0.66rem 1.05rem;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.28);
+    background: transparent;
+    color: var(--text-main, #000000);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+body.dark-mode .sage-arena-secondary-btn {
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.sage-arena-secondary-btn:hover {
+    border-color: var(--sage-accent);
+    color: var(--sage-accent);
+}
+
+.sage-arena-field {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.sage-hunt-arena[data-hunt-state="playing"] .sage-arena-field {
+    pointer-events: auto;
+}
+
+.sage-hunt-node.is-arena-node {
+    position: absolute;
+    z-index: 4;
+}
+
+.sage-hunt-splash.is-arena-splash {
+    position: absolute;
+    z-index: 3;
+}
+
+/* ── Compact Subpage Briefing Modal (project-detail & 404) ── */
+.sage-briefing-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -48%) scale(0.97);
+    z-index: 9638;
+    width: min(460px, calc(100vw - 2rem));
+    background: #ffffff;
+    color: #000000;
+    border: 1.5px solid #000000;
+    border-radius: 14px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+body.dark-mode .sage-briefing-modal {
+    background: #0a0a0a;
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72);
+}
+
+.sage-briefing-modal.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+    .sage-arena-stage {
+        min-height: 320px;
+    }
+    .sage-hunt-briefing {
+        padding: 1.15rem 1.1rem;
+    }
+    .sage-arena-topbar {
+        padding: 0.65rem 0.8rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sage-hunt-splash {
+        display: none !important;
+    }
+    .sage-hunt-node-ring,
+    .sage-hunt-hud,
+    .sage-leaderboard-card,
+    .sage-briefing-modal {
+        transition: none !important;
+    }
+}
+
+/* Pocket Sage and the separate compass lane */
+.sage-pixel, .sage-broom {
+    height: 100%;
+    width: 73%;
+    background: url('./sage-launch.png') 0 0 / 400% 100% no-repeat;
+    transform-origin: 50% 65%;
+}
+#sage-follower .sage-pixel, #sage-follower .sage-broom, #sage-runner span {
+    /* The portfolio's global image filter must spare the hoodie. */
+    filter: hue-rotate(var(--sage-hue, 0deg)) var(--sage-edge, brightness(1)) !important;
+}
+body.dark-mode { --sage-edge: drop-shadow(0 0 1px white); }
+/* Split the first 543 × 724 frame along the gap between Sage and the broom. */
+#sage-follower:not([data-launch]) .sage-pixel { background-image: none; }
+#sage-follower[data-launch] .sage-pixel > span { display: none; }
+.sage-pixel > span {
+    position: absolute;
+    inset: 0;
+    background: url('./sage-launch.png') 0 0 / 400% 100% no-repeat;
+}
+/* Cut at the collar, cuff and knee, leaving a small overlap at each joint. */
+.sage-body {
+    clip-path: polygon(0 34%, 43% 34%, 44% 33%, 51% 33%, 53% 35%, 58% 38%, 60% 40%, 76.7% 40%, 76.7% 66%, 72% 67%, 49% 67%, 46% 72%, 0 72%);
+}
+.sage-legs {
+    clip-path: polygon(49% 65%, 72% 65%, 72% 70%, 63% 81%, 63% 99%, 33% 99%, 33% 72%, 48% 69%);
+    transform-origin: 59% 66%;
+}
+.sage-head {
+    clip-path: polygon(0 0, 70% 0, 64% 30%, 61% 33%, 58% 36%, 51% 34%, 44% 35%, 0 34%);
+    transform-origin: 47% 34%;
+}
+.sage-hand {
+    clip-path: polygon(64% 30%, 76% 29%, 76% 40.5%, 62% 40.5%, 60% 35%);
+    transform-origin: 65% 40%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .sage-hand { animation: sage-wave 4.8s ease-in-out infinite; }
+    .sage-head { animation: sage-glance 5.6s ease-in-out infinite; }
+    .sage-legs { animation: sage-swing 2.45s ease-in-out infinite alternate; }
+    .sage-sprite[data-pose="thinking"] .sage-head { animation-duration: 1.6s; }
+}
+@keyframes sage-wave {
+    0%, 32%, 100% { transform: rotate(0); }
+    6%, 18% { transform: rotate(-14deg); }
+    12%, 24% { transform: rotate(21deg); }
+}
+@keyframes sage-glance {
+    0%, 100% { transform: rotate(0); }
+    20%, 34% { transform: rotate(10deg); }
+    53%, 70% { transform: rotate(-8deg); }
+}
+@keyframes sage-swing {
+    from { transform: rotate(4deg); }
+    to { transform: rotate(-12deg); }
+}
+.sage-broom {
+    position: absolute;
+    top: 0;
+    left: 13.5%;
+    clip-path: polygon(77% 0, 100% 0, 100% 100%, 65% 100%, 65% 83%, 73% 66%, 77% 56%);
+    transform-origin: 80% 51%;
+    transform: translate(6%, -12%) rotate(12deg);
+    animation: sage-broom-drift 5.6s ease-in-out infinite;
+}
+.sage-pixel { position: relative; }
+#sage-follower[data-launch="stand"] .sage-pixel {
+    clip-path: polygon(0 0, 63% 0, 63% 67%, 57% 83%, 57% 100%, 0 100%);
+}
+#sage-follower[data-launch] .sage-broom { animation: none; }
+#sage-follower[data-launch="lift"] .sage-broom,
+#sage-follower[data-launch="mount"] .sage-broom,
+#sage-follower.flying .sage-broom { display: none; }
+@keyframes sage-broom-drift {
+    0%, 100% { transform: translate(6%, -12%) rotate(12deg); }
+    20% { transform: translate(0%, -6%) rotate(-9deg); }
+    38% { transform: translate(8%, -20%) rotate(16deg); }
+    58% { transform: translate(-59%, -15%) rotate(-20deg) scale(.85); }
+    73% { transform: translate(-62%, -8%) rotate(-10deg) scale(.9); }
+    90% { transform: translate(1%, -19%) rotate(24deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sage-broom { animation: none; }
+}
+.sage-sprite::before {
+    content: "";
+    position: absolute;
+    top: 68%;
+    width: 39%;
+    height: 1.5px;
+    background: var(--text-main, currentColor);
+}
+.sage-sprite[data-pose="welcome"] .sage-pixel { animation: sage-hello .9s ease-out; }
+.sage-sprite[data-pose="thinking"] .sage-pixel,
+.sage-sprite[data-pose="speaking"] .sage-pixel { animation: sage-nod 1s ease-in-out infinite alternate; }
+@keyframes sage-hello { 35% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } }
+@keyframes sage-nod { to { transform: rotate(4deg); } }
+#sage-follower.in-hunt { display: none !important; }
+.sage-hunt-arena[data-hunt-state="playing"] .sage-arena-field {
+    bottom: 94px;
+    border-bottom: 1px dashed rgba(var(--sage-accent-rgb), .45);
+}
+#sage-runner {
+    position: absolute;
+    left: 50%;
+    bottom: 1px;
+    width: 54px;
+    height: 74px;
+    margin-left: -27px;
+    pointer-events: none;
+    transition: left .42s ease-out;
+}
+#sage-runner span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: url('./sage-run.png') 33.333% center / 400% 100% no-repeat;
+}
+#sage-runner.faces-left span { transform: scaleX(-1); }
+#sage-runner.running span { animation: sage-run .36s steps(4) infinite; }
+@keyframes sage-run { from { background-position-x: 0; } to { background-position-x: 133.333%; } }
+#sage-runner::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 5px);
+    top: -10px;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    border: 2px solid var(--sage-accent);
+}
+#sage-runner.near::before { background: var(--sage-accent); }
+#sage-runner.paused span { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+    #sage-runner { transition: none; }
+    #sage-runner.running span, .sage-sprite[data-pose] .sage-pixel { animation: none; }
+}
+
+/* Keep Sage attached to her control while browsing. */
+#sage-follower.at-launcher .sage-sprite { visibility: hidden; }
+.sage-launcher.has-portrait::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 57px;
+    background: url('./sage-launch.png') left top / 252px 84px no-repeat;
+    filter: hue-rotate(var(--sage-hue, 0deg)) var(--sage-edge, brightness(1));
+}
+body:has(#sage-hunt-arena[data-hunt-state="playing"]) .sage-launcher::before {
+    display: none;
+}
+
+/* The launch strip is seated, standing, lifting, then mounting. */
+#sage-follower[data-launch] .sage-sprite::before { display: none; }
+#sage-follower[data-launch] .sage-pixel { animation: none; }
+#sage-follower[data-launch="stand"] .sage-pixel { background-position-x: 33.333%; }
+#sage-follower[data-launch="lift"] .sage-pixel {
+    background-position-x: 66.667%;
+    clip-path: inset(0 6% 0 0);
+}
+#sage-follower[data-launch="mount"] .sage-pixel { background-position-x: 100%; }
+#sage-follower.flying .sage-pixel,
+#sage-follower.flying .sage-sprite::before { display: none; }
+.sage-rider { display: none; }
+#sage-follower.flying .sage-rider {
+    --frame: url('./sage-flight.png');
+    display: grid;
+    grid-template-columns: 33% 45% 22%;
+    width: 86%;
+    height: 89%;
+    filter: hue-rotate(var(--sage-hue, 0deg)) var(--sage-edge, brightness(1));
+    animation: sage-glide 1.8s ease-in-out infinite alternate;
+}
+#sage-follower.flying .fly-left .sage-rider { scale: -1 1; }
+#sage-follower.flying .hovering .sage-rider {
+    --frame: url('./sage-hover.png');
+    height: 86%;
+}
+/* The outer 40% and 27% contain only bristles and handle. Fit those
+   independently so the rider keeps the head width of the chat sprite. */
+.sage-rider::before, .sage-rider::after, .sage-rider > span {
+    content: "";
+    background-image: var(--frame);
+    background-repeat: no-repeat;
+}
+.sage-rider::before {
+    background-size: 250% 100%;
+    transform-origin: right 70%;
+    transform: scaleY(.78);
+}
+.sage-rider > span {
+    margin-inline: -1px;
+    background-size: 303.03% 100%;
+    background-position: 59.7015% center;
+}
+.sage-rider::after {
+    background-size: 370.37% 100%;
+    background-position: right center;
+}
+@keyframes sage-glide {
+    from { transform: translateY(-5px) rotate(-2deg); }
+    to { transform: translateY(5px) rotate(2deg); }
+}
+.sage-ember {
+    position: fixed;
+    z-index: 9609;
+    width: 5px;
+    height: 5px;
+    background: var(--sage-accent);
+    pointer-events: none;
+    animation: sage-dust .65s ease-out forwards;
+}
+@keyframes sage-dust {
+    from { opacity: .9; }
+    to { opacity: 0; transform: translate(var(--drift), var(--fall)) scale(.25); }
+}
+.sage-companion {
+    align-self: flex-start;
+    font: 500 .9rem/1.45 Outfit, sans-serif;
+    padding: .35rem 0;
+}
+.sage-companion button {
+    margin: .55rem .45rem 0 0;
+    padding: .45rem .85rem;
+    border: 1px solid currentColor;
+    border-radius: 2rem;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+}
+.sage-companion button:first-child { background: var(--text-main, black); color: var(--bg, white); }
+.sage-companion button:hover { text-decoration: underline; }
+@media (pointer: coarse), (max-width: 768px), (prefers-reduced-motion: reduce) {
+    .sage-companion { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sage-ember { display: none; }
+    #sage-follower.flying .sage-rider { animation: none; }
+}

@@ -1,1 +1,121 @@
-<!DOCTYPE html><html lang=en><head><meta charset=UTF-8><meta name=viewport content=width=device-width><title>404 | Thivakar S P</title><link rel=icon type=image/svg+xml href=/favicon.svg><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#fff;color:#1a1a1a;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}.code{font-size:clamp(5rem,15vw,9rem);font-weight:800;line-height:1;letter-spacing:-4px}.slash{color:#22c55e}h1{font-size:1.5rem;font-weight:400;color:#666;margin-top:1rem}p{margin-top:.75rem;color:#999;font-size:.95rem}a.back{display:inline-flex;margin-top:2.5rem;padding:.75rem 1.75rem;background:#000;color:#fff;text-decoration:none;border-radius:6px;font-weight:600}</style></head><body><div class=code>4<span class=slash>0</span>4</div><h1>This page does not exist.</h1><p>Even distributed systems have dead ends.</p><a class=back href=/>Back to Portfolio</a></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 | Thivakar S P</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/pocket-sage.css?v=portrait2">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #ffffff;
+            --text-main: #000000;
+            --text-dim: #666666;
+            --border: #808080;
+            --primary: #000000;
+        }
+
+        body.dark-mode {
+            --bg: #0d0d0d;
+            --text-main: #f0f0f0;
+            --text-dim: #888888;
+            --border: #808080;
+            --primary: #ffffff;
+        }
+
+        body {
+            font-family: 'Outfit', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .code {
+            font-size: clamp(5rem, 15vw, 9rem);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -4px;
+        }
+
+        .slash {
+            color: var(--text-dim);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-top: 1rem;
+        }
+
+        p {
+            margin-top: 0.75rem;
+            color: var(--text-dim);
+            font-size: 0.95rem;
+            font-family: 'Space Mono', monospace;
+        }
+
+        a.back {
+            display: inline-flex;
+            margin-top: 2.5rem;
+            padding: 0.75rem 1.75rem;
+            background: var(--primary);
+            color: var(--bg);
+            text-decoration: none;
+            border: 1.5px solid var(--primary);
+            border-radius: 6px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        a.back:hover {
+            opacity: 0.85;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="code">4<span class="slash">0</span>4</div>
+        <h1>This page does not exist.</h1>
+        <p>Even distributed systems have dead ends.</p>
+        <div class="sage-404-rescue">
+            <a class="sage-404-btn is-primary" href="/">&#8592; Back to Home</a>
+            <a class="sage-404-btn" href="/index.html#projects">Jump to Projects</a>
+            <button type="button" class="sage-404-btn" id="sage-404-ask-btn">Ask what you were looking for</button>
+            <button type="button" class="sage-404-btn" id="sage-404-play-btn">&#9670; Play Chromatic Hunt</button>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'dark' || savedTheme === 'dark-mode') {
+                    document.body.classList.add('dark-mode');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
+    <script type="module" src="/pocket-sage.js?v=portrait2"></script>
+</body>
+</html>

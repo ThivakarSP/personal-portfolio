@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://thivakar.me/project-detail.html">
     <title>Case Study: Async Notification Fanout Engine — Thivakar S P</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />
+    <link rel="stylesheet" href="/pocket-sage.css?v=portrait2">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -30,11 +32,11 @@
             color: #000000 !important;
         }
 
-        a, a:link, a:visited {
+        :where(a, a:link, a:visited) {
             color: inherit;
             text-decoration: none;
         }
-        a:hover, a:focus, a:active {
+        :where(a:hover, a:focus, a:active) {
             color: inherit;
         }
 
@@ -200,7 +202,12 @@
             transition: all 0.2s ease;
         }
 
-        .action-primary {
+        .action-primary,
+        a.action-primary,
+        a.action-primary:link,
+        a.action-primary:visited,
+        a.action-primary:hover,
+        a.action-primary:focus {
             background: var(--primary);
             color: var(--bg);
             border: 1.5px solid var(--primary);
@@ -210,12 +217,18 @@
             transform: translateY(-2px);
         }
 
-        .action-outline {
+        .action-outline,
+        a.action-outline,
+        a.action-outline:link,
+        a.action-outline:visited {
             background: transparent;
             color: var(--text-main);
             border: 1.5px solid var(--border);
         }
-        .action-outline:hover {
+        .action-outline:hover,
+        .action-outline:focus,
+        a.action-outline:hover,
+        a.action-outline:focus {
             border-color: var(--primary);
             background: var(--primary);
             color: var(--bg);
@@ -453,6 +466,13 @@
             line-height: 1.7;
             overflow-x: auto;
         }
+
+        .terminal-replay-controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .terminal-replay-controls button { background:#111; color:#eee; border:1px solid #555; border-radius:4px; padding:5px 10px; font:inherit; cursor:pointer; }
+        .terminal-replay-controls button:hover, .terminal-replay-controls button:focus-visible { border-color:#fff; }
+        .terminal-body { min-height:13rem; }
+        .terminal-body [hidden] { display:none; }
+        @media(max-width:600px){.terminal-top{flex-wrap:wrap;gap:10px}.terminal-replay-controls{margin-left:auto}}
         .t-dim { color: #666666; }
         .t-white { color: #ffffff; font-weight: 700; }
         .t-tag { color: #cccccc; }
@@ -504,8 +524,8 @@
 
         <!-- Action Suite: GitHub, Live Demo, Docs -->
         <div class="case-actions-bar">
-            <a href="https://github.com" target="_blank" class="action-btn action-primary">
-                View Source Code on GitHub &#8599;
+            <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer" class="action-btn action-primary">
+                View GitHub Profile &#8599;
             </a>
             <a href="#live-simulator" class="action-btn action-outline">
                 Live Terminal Sandbox &#8595;
@@ -657,7 +677,7 @@
                 <h2 class="section-title">Telemetry &amp; Production Execution Log</h2>
             </div>
             <p class="case-text">
-                Live simulated stream of asynchronous worker pool event consumption and channel fanout execution:
+                Replay the simulated asynchronous worker-pool event consumption and channel fanout execution log.
             </p>
 
             <div class="terminal-box">
@@ -668,9 +688,9 @@
                         <span class="t-dot"></span>
                     </div>
                     <span>FANOUT WORKER DAEMON // CLUSTER NODE-03 // GO v1.22</span>
-                    <span>STREAM: LIVE</span>
+                    <div class="terminal-replay-controls"><span id="terminal-status" role="status">STREAM: READY</span><button type="button" id="terminal-replay">Replay</button></div>
                 </div>
-                <div class="terminal-body">
+                <div class="terminal-body" id="terminal-stream">
                     <p><span class="t-dim">[23:14:02.102]</span> <span class="t-white">INFO</span>  broker/kafka.go:142 &bull; Partition [02] offset 49102 consumed by worker-pool-04</p>
                     <p><span class="t-dim">[23:14:02.104]</span> <span class="t-white">EXEC</span>  idempotency/redis.go:88 &bull; Checking lock: <span class="t-tag">alert:user_8921:digest_8f3a91</span> &rarr; <span class="t-white">LOCK_ACQUIRED</span></p>
                     <p><span class="t-dim">[23:14:02.108]</span> <span class="t-white">DISP</span>  channels/push.go:61 &bull; APNS payload dispatched (latency: 3.4ms, status: 200 OK)</p>
@@ -689,13 +709,48 @@
                 <p style="font-weight:700; margin-top:4px;">Thivakar S P &mdash; System Architect &amp; Backend Engineer</p>
             </div>
             <div style="display:flex; gap:12px;">
-                <a href="https://github.com" target="_blank" class="action-btn action-outline">&#8599; GitHub Repo</a>
+                <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer" class="action-btn action-outline">&#8599; GitHub Profile</a>
                 <a href="index.html#projects" class="action-btn action-primary">&#8592; Back to Portfolio</a>
             </div>
         </footer>
 
     </main>
 
+
+    <script>
+        (() => {
+            const stream = document.getElementById('terminal-stream');
+            const toggle = document.getElementById('terminal-replay');
+            const status = document.getElementById('terminal-status');
+            if (!stream || !toggle || !status) return;
+            const lines = Array.from(stream.querySelectorAll('p'));
+            let index = 0, timer = null, mode = 'ready';
+            function update(nextMode) {
+                mode = nextMode;
+                status.textContent = `STREAM: ${mode.toUpperCase()}`;
+                toggle.textContent = mode === 'running' ? 'Pause' : mode === 'paused' ? 'Resume' : 'Replay';
+            }
+            function tick() {
+                if (mode !== 'running') return;
+                if (index >= lines.length) { update('complete'); return; }
+                lines[index++].hidden = false;
+                timer = setTimeout(tick, 440);
+            }
+            function toggleReplay() {
+                if (mode === 'running') { clearTimeout(timer); update('paused'); return; }
+                if (mode !== 'paused') { index = 0; lines.forEach(line => { line.hidden = true; }); }
+                update('running'); tick();
+            }
+            toggle.addEventListener('click', toggleReplay);
+            document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'running') toggleReplay(); });
+            if (window.IntersectionObserver) {
+                const observer = new IntersectionObserver(([entry]) => {
+                    if (entry.isIntersecting) { observer.disconnect(); if (mode === 'ready') toggleReplay(); }
+                }, { threshold: .25 });
+                observer.observe(stream);
+            }
+        })();
+    </script>
     <!-- Theme Controller Script -->
     <script>
         function toggleTheme() {
@@ -705,22 +760,24 @@
             if (isDark) {
                 icon.innerHTML = '&#9681;';
                 text.innerText = 'Light Mode';
-                localStorage.setItem('theme', 'dark');
+                localStorage.setItem('theme', 'dark-mode');
             } else {
                 icon.innerHTML = '&#9680;';
                 text.innerText = 'Dark Mode';
-                localStorage.setItem('theme', 'light');
+                localStorage.setItem('theme', 'light-mode');
             }
         }
 
         (function() {
             const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'dark') {
+            if (savedTheme === 'dark' || savedTheme === 'dark-mode') {
                 document.body.classList.add('dark-mode');
                 document.getElementById('theme-icon').innerHTML = '&#9681;';
                 document.getElementById('theme-text').innerText = 'Light Mode';
             }
         })();
     </script>
+    <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
+    <script type="module" src="/pocket-sage.js?v=portrait2"></script>
 </body>
 </html>
