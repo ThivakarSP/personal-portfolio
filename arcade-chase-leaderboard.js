@@ -1,7 +1,7 @@
 'use strict';
 // Global competition for Spellbound Chase only. The other arcade games retain their local rankings.
 const chaseGlobalLeaderboard=(()=>{
-    const playerKey='sage-chase-player-id',outboxKey='sage-chase-outbox-v1';
+    const playerKey='sage-chase-player-id',outboxKey='sage-chase-outbox-v2';
     const uuid=()=>{
         if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
         const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
@@ -27,7 +27,7 @@ const chaseGlobalLeaderboard=(()=>{
     function currentHandle(){return handleFor($('handle').value)}
     function pending(){
         const queue=transientOnly?transientQueue:read(outboxKey,[]);
-        return Array.isArray(queue)?queue.filter(item=>item&&typeof item.round_id==='string'&&typeof item.player_id==='string'):[];
+        return Array.isArray(queue)?queue.filter(item=>item&&typeof item.round_id==='string'&&typeof item.player_id==='string'&&Array.isArray(item.replay)):[];
     }
     function storePending(entries){
         transientQueue=entries;
@@ -57,10 +57,18 @@ const chaseGlobalLeaderboard=(()=>{
         try{const query=params.toString();const data=await request(`${apiUrl()}${query?'?'+query:''}`);if(version===requestVersion)acceptBoard(data,handle)}
         catch{if(version===requestVersion){mode='offline';updateUi()}}
     }
+    async function begin(){
+        const handle=currentHandle();if(!validHandle(handle))return null;
+        try{
+            const challenge=await request(apiUrl().replace(/\/leaderboard$/,'/rounds'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:playerId(),handle})});
+            if(typeof challenge.round_id!=='string'||!Number.isInteger(challenge.seed)||challenge.seed<=0)return null;
+            return {...challenge,handle,player_id:playerId()};
+        }catch{return null}
+    }
     function queue(round,onResult){
-        const handle=handleFor(round.name);
-        if(!validHandle(handle)){onResult?.({kind:'invalid'});return}
-        const item={round_id:round.id,player_id:playerId(),handle,score:round.score,crystals:round.crystals,duration_ms:round.duration};
+        const {challenge}=round;
+        if(!challenge)return;
+        const item={round_id:challenge.round_id,player_id:challenge.player_id,handle:challenge.handle,score:round.score,crystals:round.crystals,duration_ms:round.duration,replay:round.replay};
         const entries=pending();if(!entries.some(entry=>entry.round_id===item.round_id))storePending([...entries,item]);
         callbacks.set(item.round_id,onResult);updateUi();void flush();
     }
@@ -90,5 +98,5 @@ const chaseGlobalLeaderboard=(()=>{
         return {rows:mode==='connecting'?[]:localRows,scope:mode==='connecting'?'GLOBAL COMPETITION':'LOCAL FALLBACK',description:mode==='connecting'?'Connecting to the global leaderboard…':`Global leaderboard unavailable. Showing browser scores${hasPending?' · Sync pending':''}.`};
     }
     function best(){return personal&&personalHandle.toLowerCase()===currentHandle().toLowerCase()?Number(personal.score)||0:0}
-    return {uuid,activate,scheduleRefresh,refresh,flush,queue,presentation,best,guestName};
+    return {uuid,activate,scheduleRefresh,refresh,flush,queue,presentation,best,guestName,begin};
 })();

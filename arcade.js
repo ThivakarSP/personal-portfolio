@@ -13,7 +13,7 @@ const games = [
 ];
 games.push(...advancedGames);
 let game=games[0], phase='ready', score=0, elapsed=0, state={}, last=performance.now(), particles=[], trail=[];
-let activePointerId=null, keyboardPress=false, renderDirty=true;
+let activePointerId=null, keyboardPress=false, renderDirty=true, startVersion=0, chaseAccumulator=0;
 let pointer={x:450,y:250,down:false}, accent='#708d65', red='#b65f5b', ink='#26362a';
 const sprite=new Image();sprite.addEventListener('load',()=>{renderDirty=true});sprite.src='sage-flight.png';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
@@ -45,16 +45,31 @@ function renderRanks(){
         const row=rows[i],li=document.createElement('li'),name=document.createElement('span'),value=document.createElement('b');
         name.textContent=`${String(i+1).padStart(2,'0')}   ${row?.name??'—'}`;value.textContent=row?.score??'—';li.append(name,value);$('ranks').append(li);
     }
-    const best=Math.max(personalBest(),game.id==='chase'?chaseGlobalLeaderboard.best():0);$('best').textContent=best;$('record').textContent=best;
+    const best=game.id==='chase'?chaseGlobalLeaderboard.best():personalBest();$('best').textContent=best;$('record').textContent=best;
 }
 for(const [i,g] of games.entries()){const card=document.createElement('button');card.className='card';card.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${g.path}"/></svg><strong>${g.title}</strong><small>${g.genre.toUpperCase()} · ${g.duration}S</small>`;card.addEventListener('click',()=>{select(i);if(innerWidth<850)$('play').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});$('games').append(card)}
-function select(i){cancelInput();renderDirty=true;game=games[i];syncChaseTheme();phase='ready';score=0;elapsed=0;pointer.down=false;particles=[];trail=[];state={};$('title').textContent=game.title;$('genre').textContent=game.genre.toUpperCase();$('instructions').textContent=game.how;$('score').textContent=0;$('timer').textContent=game.duration;$('extra').innerHTML='STATUS <strong>Ready</strong>';$('pause').disabled=true;$('pause').textContent='Pause';$('feedback').textContent='Ready when you are.';[...$('games').children].forEach((el,n)=>{el.classList.toggle('active',n===i);el.setAttribute('aria-pressed',String(n===i))});renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.activate();else $('handle').placeholder='Guest';overlay('READY TO PLAY',game.title,game.how,'Start round →')}
+function select(i){++startVersion;$('start').disabled=false;cancelInput();renderDirty=true;game=games[i];syncChaseTheme();phase='ready';score=0;elapsed=0;pointer.down=false;particles=[];trail=[];state={};$('title').textContent=game.title;$('genre').textContent=game.genre.toUpperCase();$('instructions').textContent=game.how;$('score').textContent=0;$('timer').textContent=game.duration;$('extra').innerHTML='STATUS <strong>Ready</strong>';$('pause').disabled=true;$('pause').textContent='Pause';$('feedback').textContent='Ready when you are.';[...$('games').children].forEach((el,n)=>{el.classList.toggle('active',n===i);el.setAttribute('aria-pressed',String(n===i))});renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.activate();else $('handle').placeholder='Guest';overlay('READY TO PLAY',game.title,game.how,'Start round →')}
 function overlay(tag,title,message,button){$('overlay-tag').textContent=tag;$('overlay-title').textContent=title;$('overlay-message').textContent=message;$('start').textContent=button;$('overlay').hidden=false;}
 function crystal(){return{x:rand(70,830),y:rand(60,440),r:13}}
 function edge(){const side=Math.floor(rand(0,4));return {x:side===0?0:side===1?W:rand(0,W),y:side===2?0:side===3?H:rand(0,H),r:rand(13,20),speed:rand(65,105)}}
 const runePositions=Array.from({length:6},(_,i)=>({x:450+170*Math.cos(i*Math.PI/3-Math.PI/2),y:250+170*Math.sin(i*Math.PI/3-Math.PI/2),r:36}));
 function newRunes(length){state.sequence=Array.from({length},()=>Math.floor(rand(0,6)));state.index=0;state.show=elapsed;state.mode='watch';}
-function start(){cancelInput();renderDirty=true;phase='playing';score=0;elapsed=0;last=performance.now();pointer.x=450;pointer.y=250;particles=[];trail=[];state={spawn:0,lives:5,combo:0,lastHit:-10,items:[],enemies:[],player:{x:450,y:250},cooldown:-10,decoy:null};if(game.id==='flight'){state.player={x:170,y:250};state.items=[];pointer.x=170;pointer.y=250;state.lives=3;}if(game.id==='runes')newRunes(3);if(game.id==='shadow'){state.shadow={x:110,y:250};state.history=[];state.items=[crystal(),crystal(),crystal()];state.lives=3;}if(game.id==='orbit'){state.angle=0;state.direction=1;state.target=0;state.lastHit=0;}game.init?.();if(game.id==='chase')state.globalRoundId=chaseGlobalLeaderboard.uuid();$('score').textContent=0;$('timer').textContent=game.duration;$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Pause';$('feedback').textContent='Round in progress';canvas.focus({preventScroll:true});}
+async function start(){
+    if(phase==='starting')return;
+    const version=++startVersion;
+    cancelInput();renderDirty=true;
+    let challenge=null;
+    if(game.id==='chase'){
+        phase='starting';$('pause').disabled=true;$('start').disabled=true;
+        overlay('CONNECTING',game.title,'Preparing a verified ranked round.','Connecting…');
+        challenge=await chaseGlobalLeaderboard.begin();
+        if(version!==startVersion)return;
+        $('start').disabled=false;
+    }
+    phase='playing';score=0;elapsed=0;last=performance.now();chaseAccumulator=0;pointer.x=450;pointer.y=250;particles=[];trail=[];state={spawn:0,lives:5,combo:0,lastHit:-10,items:[],enemies:[],player:{x:450,y:250},cooldown:-10,decoy:null};
+    if(game.id==='chase')Object.assign(state,{challenge,globalRoundId:challenge?.round_id??chaseGlobalLeaderboard.uuid(),randomSeed:challenge?.seed??(crypto.getRandomValues(new Uint32Array(1))[0]||1),tick:0,replay:[],shieldRequested:false});
+    if(game.id==='flight'){state.player={x:170,y:250};state.items=[];pointer.x=170;pointer.y=250;state.lives=3;}if(game.id==='runes')newRunes(3);if(game.id==='shadow'){state.shadow={x:110,y:250};state.history=[];state.items=[crystal(),crystal(),crystal()];state.lives=3;}if(game.id==='orbit'){state.angle=0;state.direction=1;state.target=0;state.lastHit=0;}game.init?.();$('score').textContent=0;$('timer').textContent=game.duration;$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Pause';$('feedback').textContent=game.id==='chase'&&!challenge?'Practice round · Global verification unavailable.':'Round in progress';canvas.focus({preventScroll:true});
+}
 function end(message='Time is up!'){
     if(phase!=='playing')return;
     phase='ended';cancelInput();renderDirty=true;game.finish?.(message);$('score').textContent=score;
@@ -64,11 +79,11 @@ function end(message='Time is up!'){
     const achievement=score>=previousTop?'Top score!':score>previousBest?'New personal best!':'Try again to beat your record.';
     if(game.id==='chase'){
         const roundId=state.globalRoundId;
-        const resultText=score>0?'Submitting your global score…':'Collect crystals to enter the global leaderboard.';
+        const resultText=score>0&&state.challenge?'Verifying your global score…':score>0?'Practice score saved on this browser.':'Collect crystals to enter the global leaderboard.';
         overlay('ROUND COMPLETE',`${score.toLocaleString()} points`,`${message} ${resultText}`,'Play again →');$('feedback').textContent=message;
-        if(score>0)chaseGlobalLeaderboard.queue({id:roundId,name:$('handle').value,score,crystals:state.crystals,duration:Math.max(1,Math.min(35000,Math.round(elapsed*1000)))},result=>{
+        if(score>0&&state.challenge)chaseGlobalLeaderboard.queue({challenge:state.challenge,score,crystals:state.crystals,duration:Math.round(elapsed*1000),replay:state.replay},result=>{
             if(game.id!=='chase'||phase!=='ended'||state.globalRoundId!==roundId)return;
-            const text=result.kind==='submitted'?`Global personal best: ${result.best.toLocaleString()}${result.rank?` · Rank #${result.rank}`:''}.`:result.kind==='pending'?'Score saved locally. Global sync pending.':result.kind==='invalid'?'Enter a valid player name for global competition. Your score is saved locally.':'Score saved locally. Global submission was rejected.';
+            const text=result.kind==='submitted'?`Verified global personal best: ${result.best.toLocaleString()}${result.rank?` · Rank #${result.rank}`:''}.`:result.kind==='pending'?'Score saved locally. Global verification pending.':'Score saved locally. Global verification was rejected.';
             $('overlay-message').textContent=`${message} ${text}`;
         });
     }else{overlay('ROUND COMPLETE',`${score.toLocaleString()} points`,`${message} ${achievement}`,'Play again →');$('feedback').textContent=message;}
@@ -108,7 +123,15 @@ function points(amount,x,y){if(phase!=='playing')return;score=Math.max(0,score+a
 function hit(){if(phase!=='playing'||elapsed-state.lastHit<1)return;state.lastHit=elapsed;state.lives--;state.combo=0;burst(state.player.x,state.player.y,red,30);if(state.lives<=0)end('Out of lives.');}
 function action(){if(game.action){game.action();return}if(game.id==='rift'){if(elapsed-state.cooldown<.12)return;state.cooldown=elapsed;const target=state.enemies.find(e=>distance(e,pointer)<e.r+20);state.beam={x:pointer.x,y:pointer.y,t:elapsed};if(target){state.enemies.splice(state.enemies.indexOf(target),1);state.combo++;points(70+Math.min(state.combo,10)*5,target.x,target.y)}else{state.combo=0;burst(pointer.x,pointer.y,red,6)}}if(game.id==='runes'&&state.mode==='input'){const i=runePositions.findIndex(p=>distance(p,pointer)<p.r+12);if(i<0)return;state.flash={i,t:elapsed};if(i===state.sequence[state.index]){state.index++;points(30,runePositions[i].x,runePositions[i].y);if(state.index===state.sequence.length){points(state.sequence.length*40,450,250);state.combo++;newRunes(state.sequence.length+1)}}else{points(-40,runePositions[i].x,runePositions[i].y);state.combo=0;newRunes(Math.max(3,state.sequence.length-1))}}if(game.id==='shadow'&&elapsed-state.cooldown>=5){state.cooldown=elapsed;state.decoy={...pointer,t:elapsed};burst(pointer.x,pointer.y,accent,24)}}
 function setText(id,value){const el=$(id),text=String(value);if(el.textContent!==text)el.textContent=text;}
-function step(dt){if(phase!=='playing')return;elapsed+=dt;if(elapsed>=game.duration){elapsed=game.duration;end(game.timeLimitMessage?.());return}const s=state,p=s.player;if(!game.update){p.x+=(pointer.x-p.x)*Math.min(1,dt*12);p.y+=(pointer.y-p.y)*Math.min(1,dt*12)}s.spawn-=dt;
+function step(dt){if(phase!=='playing')return;
+if(game.id==='chase'){
+    const x=Math.round(pointer.x),y=Math.round(pointer.y),shield=state.shieldRequested?1:0;
+    pointer.x=x;pointer.y=y;state.shieldRequested=false;
+    if(state.challenge)state.replay.push([x,y,shield]);
+    if(shield)chaseActivateShield();
+    elapsed=++state.tick/chaseTickRate;
+}else elapsed+=dt;
+if(elapsed>=game.duration){elapsed=game.duration;end(game.timeLimitMessage?.());return}const s=state,p=s.player;if(!game.update){p.x+=(pointer.x-p.x)*Math.min(1,dt*12);p.y+=(pointer.y-p.y)*Math.min(1,dt*12)}s.spawn-=dt;
 if(game.update){game.update(dt);if(phase!=='playing')return;setText('score',game.displayScore?.()??score);setText('timer',Math.ceil(game.duration-elapsed));return}
 if(game.id==='flight'){p.x=170;if(s.spawn<=0){const gap=Math.max(112,185-elapsed*1.3);s.items.push({x:W+55,y:rand(gap/2+25,H-gap/2-25),gap,passed:false,star:true});s.spawn=1.85}for(const g of s.items){g.x-=(205+elapsed*3)*dt;if(Math.abs(g.x-p.x)<34&&Math.abs(g.y-p.y)>g.gap/2-13&&!g.passed){hit();g.passed=true}if(g.star&&Math.hypot(g.x-p.x,g.y-p.y)<30){g.star=false;points(100,g.x,g.y)}if(g.x<p.x-38&&!g.passed){g.passed=true;s.combo++;points(125+Math.min(s.combo,10)*10,p.x,p.y)}}s.items=s.items.filter(g=>g.x>-60)}
 if(game.id==='rift'){if(s.spawn<=0){s.enemies.push(edge());s.spawn=Math.max(.23,1.05-elapsed*.02)}for(const e of s.enemies){const a=Math.atan2(250-e.y,450-e.x);e.x+=Math.cos(a)*(e.speed+elapsed*1.5)*dt;e.y+=Math.sin(a)*(e.speed+elapsed*1.5)*dt;if(phase==='playing'&&distance(e,{x:450,y:250})<47){e.dead=true;s.lives--;s.combo=0;burst(450,250,red,25);if(s.lives<=0)end('The core collapsed.')}}s.enemies=s.enemies.filter(e=>!e.dead);if(pointer.down)action()}
@@ -132,6 +155,13 @@ for(let i=0;i<trail.length;i++){ctx.globalAlpha=i/trail.length*.35;circle(trail[
 if(phase==='playing'&&!game.customCursor){ctx.save();ctx.globalCompositeOperation='difference';circle(pointer.x,pointer.y,8,'white');circle(pointer.x,pointer.y,18,null,'white');ctx.restore();if(game.id==='flight')circle(p.x,p.y,11,null,accent)} }
 function frame(now){
     let remaining=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+    if(game.id==='chase'&&phase==='playing'){
+        chaseAccumulator+=remaining;remaining=0;
+        while(chaseAccumulator+1e-9>=chaseTickSeconds&&phase==='playing'){
+            chaseAccumulator-=chaseTickSeconds;step(chaseTickSeconds);
+            for(const b of particles){b.x+=b.vx*chaseTickSeconds;b.y+=b.vy*chaseTickSeconds;b.life-=chaseTickSeconds}particles=particles.filter(b=>b.life>0);
+        }
+    }
     // Substeps keep movement and the round clock consistent on slower displays.
     while(remaining>0&&phase==='playing'){
         const dt=Math.min(.025,remaining);remaining-=dt;step(dt);

@@ -9,6 +9,15 @@ const spellboundChase = {
 const chaseWaveRadius=140;
 const chaseSpinDuration=.72;
 const chaseWaveDuration=chaseSpinDuration;
+const chaseTickRate=40, chaseTickSeconds=1/chaseTickRate;
+function chaseRand(a,b){
+    let x=state.randomSeed>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;state.randomSeed=x>>>0;
+    return a+(state.randomSeed/4294967296)*(b-a);
+}
+function chaseEdge(){
+    const side=Math.floor(chaseRand(0,4));
+    return{x:side===0?0:side===1?W:chaseRand(0,W),y:side===2?0:side===3?H:chaseRand(0,H),r:chaseRand(13,20),speed:chaseRand(65,105)};
+}
 const chasePoseCanvas=document.createElement('canvas');chasePoseCanvas.width=180;chasePoseCanvas.height=120;
 const chasePoseCtx=chasePoseCanvas.getContext('2d');
 function chaseSpinProgress(age){const p=clamp(age/chaseSpinDuration,0,1);return p*p*(3-2*p)}
@@ -48,17 +57,17 @@ function chasePalette(){
 function chaseCrystal(){
     const p=state.player,items=state.items||[];let candidate;
     for(let i=0;i<18;i++){
-        candidate={x:rand(45,855),y:rand(75,455),seed:rand(0,TAU),born:elapsed};
+        candidate={x:chaseRand(45,855),y:chaseRand(75,455),seed:chaseRand(0,TAU),born:elapsed};
         if(distance(candidate,p)>70&&items.every(q=>distance(candidate,q)>55))return candidate;
     }
     return candidate;
 }
 function chaseSpawn(){
     const p=state.player;
-    let e=edge();
+    let e=chaseEdge();
     // Avoid spawning a pursuer directly on Sage, especially near the arena edge.
-    for(let i=0;i<8&&distance(e,p)<160;i++){const candidate=edge();if(distance(candidate,p)>distance(e,p))e=candidate;}
-    e.r=rand(12,17);e.seed=rand(0,TAU);e.speed=rand(72,103);state.enemies.push(e);
+    for(let i=0;i<8&&distance(e,p)<160;i++){const candidate=chaseEdge();if(distance(candidate,p)>distance(e,p))e=candidate;}
+    e.r=chaseRand(12,17);e.seed=chaseRand(0,TAU);e.speed=chaseRand(72,103);state.enemies.push(e);
 }
 function chaseVisualPose(p,s,t){
     const waveAge=t-s.shieldAt,spinning=waveAge>=0&&waveAge<chaseSpinDuration;
@@ -134,6 +143,9 @@ function chaseInit(){
 }
 function chaseFlash(x,y,r,kind='shock',direction=0){state.fx.push({x,y,r,kind,direction,t:elapsed,seed:rand(0,TAU)})}
 function chaseShield(){
+    state.shieldRequested=true;
+}
+function chaseActivateShield(){
     const s=state,p=s.player;if(s.fatalAt!==undefined||elapsed-s.shieldAt<2)return;s.shieldAt=elapsed;s.spinFacing=p.turnDirection;s.spinStartYaw=p.yaw;
     burst(p.x,p.y,chasePalette().particle,20);
 }
@@ -163,11 +175,11 @@ function chaseUpdatePickups(s,p,dt){
 }
 function chaseUpdate(dt){
     const s=state,p=s.player;
-    if(s.fatalAt!==undefined){p.speed=0;p.flight*=Math.exp(-dt*6);s.wake=s.wake.filter(q=>elapsed-q.t<q.life);chaseUpdatePickups(s,p,dt);status('LIVES','♡♡♡');if(elapsed-s.fatalAt>=.60)end('Out of lives.');return;}
+    if(s.fatalAt!==undefined){p.speed=0;p.flight*=Math.exp(-dt*6);s.wake=s.wake.filter(q=>elapsed-q.t<q.life);chaseUpdatePickups(s,p,dt);status('LIVES','♡♡♡');if(s.tick-s.fatalTick>=24)end('Out of lives.');return;}
     const previous={x:p.x,y:p.y},dx=pointer.x-p.x,dy=pointer.y-p.y;
     const distanceToPointer=Math.hypot(dx,dy), ease=1-Math.exp(-dt*28);
     // Sub-frame cursor smoothing with a short maximum gap keeps the sprite and collision position together.
-    const travel=Math.min(distanceToPointer,Math.max(distanceToPointer*ease,distanceToPointer-18));
+    const travel=Math.min(distanceToPointer,1800*dt,Math.max(distanceToPointer*ease,distanceToPointer-18));
     const fraction=distanceToPointer>0?travel/distanceToPointer:0;
     p.x+=dx*fraction;p.y+=dy*fraction;
     const speed=travel/Math.max(dt,.001);
@@ -197,7 +209,7 @@ function chaseUpdate(dt){
         chaseKnockback(e,p,chaseWaveSize(waveAge),dt);
         if(segDistance(e,previous,p)<e.r+12&&elapsed-s.lastHit>=1&&!shielded){
             s.lastHit=elapsed;s.lives--;s.combo=0;s.damage={x:p.x,y:p.y,t:elapsed,direction:angle(e,p),lostIndex:s.lives,seed:rand(0,TAU)};
-            e.x=e.x<p.x?0:W;e.y=rand(45,455);e.knockAt=-10;e.knockTrail=[];status('LIVES','♥'.repeat(s.lives)+'♡'.repeat(3-s.lives));const lifeText=$('extra').querySelector('strong');s.lifeAnimation?.cancel();s.lifeAnimation=lifeText?.animate([{transform:'scale(1)'},{transform:'scale(.84)',offset:.22},{transform:'scale(1.14)',offset:.52},{transform:'scale(1)'}],{duration:440,easing:'ease-out'});if(s.lives<=0){s.fatalAt=elapsed;note('Out of lives.');return}
+            e.x=e.x<p.x?0:W;e.y=chaseRand(45,455);e.knockAt=-10;e.knockTrail=[];status('LIVES','♥'.repeat(s.lives)+'♡'.repeat(3-s.lives));const lifeText=$('extra').querySelector('strong');s.lifeAnimation?.cancel();s.lifeAnimation=lifeText?.animate([{transform:'scale(1)'},{transform:'scale(.84)',offset:.22},{transform:'scale(1.14)',offset:.52},{transform:'scale(1)'}],{duration:440,easing:'ease-out'});if(s.lives<=0){s.fatalAt=elapsed;s.fatalTick=s.tick;note('Out of lives.');return}
         }
     }
     s.fx=s.fx.filter(f=>elapsed-f.t<.65);
