@@ -47,7 +47,7 @@
     </noscript>
 
 
-    <link rel="stylesheet" href="/pocket-sage.css?v=sage-colour">
+    <link rel="stylesheet" href="/pocket-sage.css?v=companion-choice">
     <link rel="stylesheet" href="/sage-chat-poses.css?v=21">
     <link rel="stylesheet" href="/sage-perch.css?v=broom-flight">
     <script>
@@ -2985,6 +2985,13 @@
                                     </details>
                                 </div>
                             </div>
+                            <div class="sage-companion-invite" role="group" aria-labelledby="sage-companion-question" hidden>
+                                <p id="sage-companion-question">Want me to fly alongside you?</p>
+                                <div class="sage-companion-actions">
+                                    <button type="button" data-sage-companion="join">Let’s fly</button>
+                                    <button type="button" data-sage-companion="solo">I’ll explore on my own</button>
+                                </div>
+                            </div>
                             <div class="sage-chat-room">
                                 <div class="rag-messages sage-lounge-messages" role="log" aria-label="Conversation with Pocket Sage" tabindex="0"></div>
                                 <div class="sage-chat-footer">
@@ -4888,7 +4895,7 @@
         }
     </script>
 
-    <script type="module" src="/pocket-sage.js?v=project-skill-stack"></script>
+    <script type="module" src="/pocket-sage.js?v=companion-choice"></script>
 
     <!-- Floating Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Section navigation">

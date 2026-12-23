@@ -1117,6 +1117,34 @@ body.dark-mode .sage-lounge {
     align-items: center;
     gap: 7px;
 }
+.sage-companion-invite {
+    margin-top: .85rem;
+    padding-inline-start: .85rem;
+    border-inline-start: 2px solid var(--lounge-edge);
+}
+.sage-companion-invite p {
+    margin: 0 0 .45rem;
+    color: var(--lounge-ink);
+    font-size: .95rem;
+    font-weight: 650;
+}
+.sage-companion-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; }
+.sage-companion-actions button {
+    min-height: 36px;
+    padding: .3rem .65rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--lounge-ink);
+    font: 650 .8rem Outfit, system-ui, sans-serif;
+    cursor: pointer;
+}
+.sage-companion-actions [data-sage-companion="join"] {
+    background: var(--lounge-ink);
+    color: var(--lounge-surface);
+}
+.sage-companion-actions [data-sage-companion="solo"]:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sage-lounge .sage-lounge-tour[hidden] { display: none; }
 .sage-chat-room {
     margin-top: .9rem;
     border: 1px solid var(--lounge-edge);

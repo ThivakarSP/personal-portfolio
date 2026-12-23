@@ -228,6 +228,11 @@ import './sage-audio.js?v=flight-cues';
     const hasLounge = !!lounge;
     const loungeTour = lounge?.querySelector('.sage-lounge-tour');
     const loungeTourLabel = loungeTour?.querySelector('.sage-lounge-tour-label');
+    const companionInvite = lounge?.querySelector('.sage-companion-invite');
+    const companionQuestion = companionInvite?.querySelector('#sage-companion-question');
+    const companionJoin = companionInvite?.querySelector('[data-sage-companion="join"]');
+    const openFromHome = (!location.hash || location.hash === '#home') &&
+        new URLSearchParams(location.search).get('tour') !== '1';
     const loungeScene = lounge?.querySelector('.sage-lounge-scene');
     if (!hasLounge && document.body) {
         document.body.classList.add('sage-subpage');
@@ -1432,6 +1437,15 @@ import './sage-audio.js?v=flight-cues';
         const showLauncher = !isDrawerOpen && !welcomeActive && !tourActive;
         launcher?.classList.toggle('is-visible', showLauncher);
         syncPortraitDock();
+        if (companionInvite) {
+            const showInvite = openFromHome && companionChoice === null && !welcomeActive &&
+                !isRested && !isDrawerOpen && !tourActive && !isReducedMotion();
+            companionQuestion.textContent = supportsDesktopHints()
+                ? 'Want me to fly alongside you?'
+                : 'Want to see me take a quick flight?';
+            companionInvite.hidden = !showInvite;
+            loungeTour.hidden = showInvite;
+        }
         if (loungeTourLabel) {
             const traveling = hovering || (companionChoice && !isRested && supportsDesktopHints());
             loungeTourLabel.textContent = traveling ? 'Touch down' : 'Let’s fly';
@@ -1561,7 +1575,10 @@ import './sage-audio.js?v=flight-cues';
             if (!welcomeActive) return;
             playTone('welcome');
             dismissWelcomeStage(false);
-            if (event.type === 'click') loungeTour?.focus({ preventScroll: true });
+            if (event.type === 'click') {
+                const nextControl = companionInvite && !companionInvite.hidden ? companionJoin : loungeTour;
+                nextControl?.focus({ preventScroll: true });
+            }
         };
         stage.querySelector('.sage-enter').addEventListener('click', skip);
         stage.addEventListener('keydown', (event) => {
@@ -1937,12 +1954,11 @@ import './sage-audio.js?v=flight-cues';
     }
 
     function setCompanion(join, event) {
-        if (join && !supportsDesktopHints()) return;
         if (join && isDrawerOpen) closeDrawer({ skipReconcile: true });
         companionChoice = join;
         writeStorage(SAGE_COMPANION_KEY, join ? 'fly' : 'solo');
 
-        if (join) {
+        if (join && supportsDesktopHints()) {
             pointerX = event?.detail ? event.clientX : posX + HALF_STAGE;
             pointerY = event?.detail ? event.clientY : posY + HALF_STAGE;
             hasPointerMoved = true;
@@ -1957,6 +1973,12 @@ import './sage-audio.js?v=flight-cues';
         clearTimeout(loungeFlightTimer);
         loungeFlightTimer = null;
         reconcileState('lounge-landing');
+    }
+
+    function startLoungeFlight() {
+        if (isRested) recallSage();
+        loungeFlightTimer = setTimeout(stopLoungeFlight, 3100);
+        reconcileState('lounge-hover');
     }
 
     function launchFromLounge() {
@@ -3177,6 +3199,15 @@ import './sage-audio.js?v=flight-cues';
         if (sendBtn && sendBtn.hasAttribute('onclick')) sendBtn.removeAttribute('onclick');
     }
 
+    companionInvite?.addEventListener('click', (event) => {
+        const choice = event.target.closest('[data-sage-companion]');
+        if (!choice || companionInvite.hidden) return;
+        const join = choice === companionJoin;
+        setCompanion(join, event);
+        if (join && !supportsDesktopHints()) startLoungeFlight();
+        if (event.detail === 0) loungeTour.focus({ preventScroll: true });
+    });
+
     loungeTour?.addEventListener('click', (event) => {
         if (tourActive) stopTour();
         if (supportsDesktopHints()) {
@@ -3188,9 +3219,7 @@ import './sage-audio.js?v=flight-cues';
             stopLoungeFlight();
             return;
         }
-        if (isRested) recallSage();
-        loungeFlightTimer = setTimeout(stopLoungeFlight, 3100);
-        reconcileState('lounge-hover');
+        startLoungeFlight();
     });
     wirePanelEvents(chatPanel);
 
