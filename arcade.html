@@ -2,11 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="theme-color" content="#fafafa"><meta name="description" content="Play Spellbound Chase on Thivakar’s portfolio."><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><script>document.documentElement.classList.add('embedded-chase');if(window.top===window)location.replace('index.html#chromatic-hunt');</script><title>Spellbound Chase — Thivakar S P</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="arcade.css?v=sage-colour">
+<meta name="robots" content="noindex"><script>document.documentElement.classList.add('embedded-chase');if(window.top===window)location.replace('index.html#chromatic-hunt');</script><title>Spellbound Chase — Thivakar S P</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="arcade.css?v=bonus-animation">
 </head>
 <body>
 <main id="main-content">
-<section class="workspace" id="play"><div class="game-panel"><div class="game-head"><div><span id="genre" class="eyebrow"></span><h2 id="title"></h2></div><div class="game-head-actions"><button type="button" id="arcade-sound" aria-pressed="true" data-sage-sound-toggle data-sage-sound-compact>SFX on</button><button type="button" id="pause" disabled>Pause</button></div></div><div class="stats"><div>SCORE <strong id="score">0</strong></div><div>TIME <strong id="timer">30</strong></div><div id="extra">COMBO <strong>—</strong></div><div>BEST <strong id="best">0</strong></div></div><div class="arena"><canvas id="canvas" width="900" height="500" tabindex="0" aria-label="Game arena"></canvas><div id="overlay" class="overlay"><div><span id="overlay-tag" class="eyebrow">READY TO PLAY</span><h2 id="overlay-title"></h2><p id="overlay-message"></p><form id="round-form">
+<section class="workspace" id="play"><div class="game-panel"><div class="game-head"><div><span id="genre" class="eyebrow"></span><h2 id="title"></h2></div><div class="game-head-actions"><button type="button" id="arcade-sound" aria-pressed="true" data-sage-sound-toggle data-sage-sound-compact>SFX on</button><button type="button" id="pause" disabled>Pause</button></div></div><div class="stats"><div>SCORE <strong id="score">0</strong></div><div>TIME <strong id="timer">30</strong></div><div id="extra">COMBO <strong>—</strong></div><div>BEST <strong id="best">0</strong></div></div><div class="arena"><canvas id="canvas" width="900" height="500" tabindex="0" aria-label="Game arena"></canvas><div id="overlay" class="overlay"><div><span id="overlay-tag" class="eyebrow">READY TO PLAY</span><h2 id="overlay-title"></h2>
+<div id="survival-bonus" class="survival-bonus" aria-hidden="true" hidden>
+    <span>Survival bonus</span>
+    <div id="survival-hearts" class="survival-hearts"></div>
+    <strong id="survival-bonus-total" class="survival-bonus-total">+0</strong>
+</div>
+<p id="overlay-message"></p><form id="round-form">
     <div id="round-setup" class="round-setup">
         <ul id="round-rules" class="round-rules">
             <li>Move or drag to guide Sage. Use the arrow keys to play with a keyboard.</li>
@@ -21,4 +27,4 @@
     </div>
     <button type="submit" id="start" class="primary">Start round →</button>
 </form></div></div></div><div class="foot"><span id="feedback" aria-live="polite"></span><button type="button" id="restart">Restart</button></div></div><aside id="leaderboard" aria-labelledby="leaderboard-title"><div class="eyebrow" id="leaderboard-scope">LOCAL COMPETITION</div><h2 id="leaderboard-title" tabindex="-1">Leaderboard</h2><p id="leaderboard-description" aria-live="polite">Top five scores for this game on this browser.</p><ol id="ranks"><li>No scores yet.</li></ol><div class="medals"><span>PERSONAL BEST</span><strong id="record">0</strong><small id="leaderboard-hint">Every round counts. Challenge a friend on this device.</small></div></aside></section>
-</main><script src="sage-audio.js?v=flight-cues"></script><script src="arcade-advanced.js?v=guide4"></script><script src="arcade-sage-sprite.js?v=sage-colour"></script><script src="arcade-chase-art.js?v=sage-colour"></script><script src="arcade-chase.js?v=life-bonus"></script><script src="arcade-chase-leaderboard.js?v=life-bonus"></script><script src="arcade.js?v=life-bonus"></script></body></html>
+</main><script src="sage-audio.js?v=flight-cues"></script><script src="arcade-advanced.js?v=guide4"></script><script src="arcade-sage-sprite.js?v=sage-colour"></script><script src="arcade-chase-art.js?v=sage-colour"></script><script src="arcade-chase.js?v=life-bonus"></script><script src="arcade-chase-leaderboard.js?v=life-bonus"></script><script src="arcade.js?v=bonus-animation"></script></body></html>

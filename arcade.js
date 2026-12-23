@@ -7,6 +7,7 @@ const playGameSound=(kind,detail)=>window.SageAudio?.play(kind,detail);
 const game=spellboundChase;
 let  phase='ready', score=0, elapsed=0, state={}, last=performance.now(), particles=[], trail=[];
 let activePointerId=null, keyboardPress=false, renderDirty=true, startVersion=0, chaseAccumulator=0;
+let survivalAnimation=null;
 let pointer={x:450,y:250,down:false}, accent='#708d65', red='#b65f5b', ink='#26362a';
 const sprite=new Image();sprite.addEventListener('load',()=>{renderDirty=true});sprite.src='sage-flight.png';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
@@ -165,10 +166,120 @@ function prepareRound(){
     overlay('HOW TO PLAY',game.title,'','Start round →');
 }
 function overlay(tag,title,message,button){
+    resetSurvivalAnimation();
     $('round-setup').hidden=phase!=='ready'&&phase!=='ended';
     $('round-rules').hidden=phase!=='ready';
     $('overlay-message').hidden=!message;
     $('overlay-tag').textContent=tag;$('overlay-title').textContent=title;$('overlay-message').textContent=message;$('start').textContent=button;$('overlay').hidden=false;}
+
+function resetSurvivalAnimation(){
+    if(survivalAnimation){
+        cancelAnimationFrame(survivalAnimation.frame);
+        survivalAnimation.effects.forEach(effect=>effect.cancel());
+        survivalAnimation=null;
+        $('score').textContent=score;
+    }
+    $('survival-bonus').hidden=true;
+    $('survival-hearts').replaceChildren();
+}
+
+function animateSurvivalBonus(crystalScore,lives){
+    if(!lives)return;
+    const panel=$('survival-bonus'),heartRow=$('survival-hearts');
+    const title=$('overlay-title');
+    const slots=Array.from({length:lives},()=>{
+        const slot=document.createElement('span');
+        slot.className='survival-heart-slot';
+        slot.innerHTML=`<span class="survival-heart"></span><span class="survival-earned">+${chaseLifeBonus}</span>`;
+        heartRow.append(slot);
+        return slot;
+    });
+    const targetScore=crystalScore+lives*chaseLifeBonus;
+    const renderTotal=value=>{
+        setText('overlay-title',`${value.toLocaleString()} points`);
+        setText('score',value);
+        setText('survival-bonus-total',`+${(value-crystalScore).toLocaleString()}`);
+    };
+    panel.hidden=false;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof title.animate!=='function'){
+        slots.forEach(slot=>slot.classList.add('is-converted'));
+        renderTotal(targetScore);
+        return;
+    }
+
+    renderTotal(crystalScore);
+    const timing={intro:140,interval:470,flight:390,count:190};
+    const animation={frame:0,effects:[],verified:false};
+    survivalAnimation=animation;
+    const target=title.getBoundingClientRect();
+    const animate=(element,keyframes,options)=>{
+        animation.effects.push(element.animate(keyframes,options));
+    };
+    const arrivals=slots.map((slot,index)=>{
+        const delay=timing.intro+index*timing.interval;
+        const origin=slot.getBoundingClientRect();
+        const dx=target.left+target.width/2-origin.left-origin.width/2;
+        const dy=target.top+target.height*.65-origin.top-origin.height/2;
+        const heart=slot.querySelector('.survival-heart');
+        const earned=slot.querySelector('.survival-earned');
+        animate(heart,[{opacity:1,transform:'scale(1)'},{opacity:1,transform:'scale(1.3)',offset:.27},{opacity:0,transform:'scale(.25)'}],
+            {delay,duration:220,easing:'ease-in-out',fill:'forwards'});
+        const token=document.createElement('span');
+        token.className='survival-flight';
+        token.textContent=`+${chaseLifeBonus}`;
+        slot.append(token);
+        animate(token,[
+            {opacity:0,transform:'translate(0,0) scale(.7)'},
+            {opacity:1,transform:'translate(0,0) scale(1.1)',offset:.22},
+            {opacity:1,transform:`translate(${dx*.55}px,${dy*.55-12}px) scale(1)`,offset:.65},
+            {opacity:0,transform:`translate(${dx}px,${dy}px) scale(.55)`}
+        ],{delay,duration:timing.flight,easing:'ease-out',fill:'forwards'});
+        for(let pixelIndex=0;pixelIndex<6;pixelIndex++){
+            const pixel=document.createElement('span');
+            pixel.className='survival-pixel';
+            slot.append(pixel);
+            const angle=(pixelIndex+.25)*Math.PI/3;
+            const x=Math.cos(angle)*24,y=Math.sin(angle)*16;
+            animate(pixel,[
+                {opacity:0,transform:'translate(0,0) scale(.5)'},
+                {opacity:1,transform:`translate(${x*.4}px,${y*.4}px) scale(1)`,offset:.25},
+                {opacity:0,transform:`translate(${x+dx*.25}px,${y+dy*.4}px) scale(.35)`}
+            ],{delay:delay+80,duration:300,easing:'ease-out',fill:'forwards'});
+        }
+        const arrival=delay+timing.flight;
+        animate(earned,[{opacity:0,transform:'translateY(4px) scale(.8)'},{opacity:1,transform:'translateY(0) scale(1)'}],
+            {delay:arrival,duration:160,easing:'ease-out',fill:'forwards'});
+        animate(title,[{transform:'scale(1)'},{transform:'scale(1.055)',offset:.35},{transform:'scale(1)'}],
+            {delay:arrival,duration:220,easing:'ease-out'});
+        return arrival;
+    });
+
+    const started=performance.now();
+    let chimes=0;
+    function countBonus(){
+        if(survivalAnimation!==animation)return;
+        const time=performance.now()-started;
+        const awarded=arrivals.reduce((total,arrival)=>{
+            const progress=clamp((time-arrival)/timing.count,0,1);
+            return total+Math.round(chaseLifeBonus*(1-Math.pow(1-progress,3)));
+        },0);
+        renderTotal(crystalScore+awarded);
+        while(chimes<lives&&time>=arrivals[chimes]){
+            playGameSound('collect',{combo:2+chimes*3});
+            chimes++;
+        }
+        if(time<arrivals.at(-1)+timing.count){
+            animation.frame=requestAnimationFrame(countBonus);
+        }else{
+            animation.frame=0;
+            slots.forEach(slot=>slot.classList.add('is-converted'));
+            animation.effects.forEach(effect=>effect.cancel());
+            renderTotal(targetScore);
+            if(animation.verified)playGameSound('verified');
+        }
+    }
+    animation.frame=requestAnimationFrame(countBonus);
+}
 function crystal(){return{x:rand(70,830),y:rand(60,440),r:13}}
 function edge(){const side=Math.floor(rand(0,4));return {x:side===0?0:side===1?W:rand(0,W),y:side===2?0:side===3?H:rand(0,H),r:rand(13,20),speed:rand(65,105)}}
 const runePositions=Array.from({length:6},(_,i)=>({x:450+170*Math.cos(i*Math.PI/3-Math.PI/2),y:250+170*Math.sin(i*Math.PI/3-Math.PI/2),r:36}));
@@ -234,9 +345,13 @@ function end(message='Time is up!'){
         const resultText=score>0&&state.challenge?'Verifying your global score…':score>0?'Practice score saved on this browser.':'Collect crystals or survive the round to enter the global leaderboard.';
         const resultTag=newBest?'NEW PERSONAL BEST':'ROUND COMPLETE';
         overlay(resultTag,`${score.toLocaleString()} points`,`${roundSummary} ${resultText}`,'Play again →');$('feedback').textContent=newBest?'New personal best!':survivalBonus?`+${survivalBonus} survival bonus`:message;
+        animateSurvivalBonus(crystalScore,remainingLives);
         if(score>0&&state.challenge)chaseGlobalLeaderboard.queue({challenge:state.challenge,score,crystals:state.crystals,duration:Math.round(elapsed*1000),replay:state.replay},result=>{
             if(game.id!=='chase'||phase!=='ended'||state.globalRoundId!==roundId)return;
-            if(result.kind==='submitted')playGameSound('verified');
+            if(result.kind==='submitted'){
+                if(survivalAnimation?.frame)survivalAnimation.verified=true;
+                else playGameSound('verified');
+            }
             const text=result.kind==='submitted'?`Verified global personal best: ${result.best.toLocaleString()}${result.rank?` · Rank #${result.rank}`:''}.`:result.kind==='pending'?'Score saved locally. Global verification pending.':'Score saved locally. Global verification was rejected.';
             $('overlay-message').textContent=`${roundSummary} ${text}`;
         });

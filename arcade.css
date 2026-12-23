@@ -75,6 +75,41 @@ button{touch-action:manipulation}
 .embedded-chase #canvas { position: absolute; inset: 0; object-fit: contain; }
 .embedded-chase #overlay { overflow: auto; }
 #overlay > div { width: min(100%, 470px); }
+.survival-bonus {
+    --bonus-heart: #aa716b;
+    --bonus-gold: #896b38;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: min(100%, 340px);
+    margin: 0 auto .8rem;
+    padding: .55rem 0;
+    border-block: 1px solid var(--line);
+    font: 600 .72rem Outfit, system-ui, sans-serif;
+    color: var(--muted);
+}
+.survival-bonus[hidden] { display: none; }
+.chase-dark .survival-bonus { --bonus-heart: #d69d95; --bonus-gold: #e2c994; }
+.survival-bonus-total { min-width: 3.2ch; color: var(--bonus-gold); text-align: right; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.survival-hearts { display: flex; align-items: center; justify-content: center; gap: .2rem; }
+.survival-heart-slot { position: relative; display: grid; place-items: center; width: 2.4rem; height: 1.6rem; }
+.survival-heart {
+    width: 21px;
+    height: 18px;
+    background: var(--bonus-heart);
+    clip-path: polygon(14.3% 0,42.9% 0,42.9% 16.7%,57.1% 16.7%,57.1% 0,85.7% 0,85.7% 16.7%,100% 16.7%,100% 50%,85.7% 50%,85.7% 66.7%,71.4% 66.7%,71.4% 83.3%,57.1% 83.3%,57.1% 100%,42.9% 100%,42.9% 83.3%,28.6% 83.3%,28.6% 66.7%,14.3% 66.7%,14.3% 50%,0 50%,0 16.7%,14.3% 16.7%);
+}
+.survival-earned, .survival-flight, .survival-pixel { position: absolute; pointer-events: none; opacity: 0; }
+.survival-earned, .survival-flight { white-space: nowrap; color: var(--bonus-gold); font: 700 .8rem Outfit, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.survival-flight { z-index: 2; font-size: 1rem; }
+.survival-pixel { width: 4px; height: 4px; background: var(--bonus-gold); }
+.survival-heart-slot.is-converted .survival-heart { opacity: 0; }
+.survival-heart-slot.is-converted .survival-earned { opacity: 1; }
+@media (max-width: 480px) {
+    .survival-bonus { margin-bottom: .55rem; padding-block: .35rem; }
+    .survival-heart-slot { width: 2.1rem; }
+}
 #round-form { margin: 0; }
 .round-setup {
     width: min(100%, 29ch);
