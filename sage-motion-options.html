@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Compare three broom-flight movements for Pocket Sage on Thivakar’s landing page.">
+    <title>Pocket Sage in motion · Landing previews</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="sage-motion-options.css?v=flight2">
+    <script src="sage-motion-options.js?v=flight3" defer></script>
+</head>
+<body>
+    <header class="site-head page-width">
+        <a class="wordmark" href="index.html#home" aria-label="Thivakar’s portfolio">TS<span>.</span></a>
+        <a class="back" href="index.html#home"><span aria-hidden="true">↖</span> Back to portfolio</a>
+    </header>
+    <main class="page-width">
+        <div class="page-intro">
+            <h1>Pocket Sage in motion.</h1>
+            <p>Compare three ways Sage could move on her broom as she welcomes visitors.</p>
+        </div>
+        <nav class="concepts" aria-label="Animation options">
+            <button type="button" data-scene="glide" aria-pressed="true">
+                <span class="concept-mark" aria-hidden="true">↗</span>
+                <span><strong>Glide In</strong><small>Arrive and ease into a hover</small></span>
+                <span class="concept-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button type="button" data-scene="bank" aria-pressed="false">
+                <span class="concept-mark" aria-hidden="true">⤴</span>
+                <span><strong>Bank &amp; Settle</strong><small>Dip and bank through a wide arc</small></span>
+                <span class="concept-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button type="button" data-scene="hover" aria-pressed="false">
+                <span class="concept-mark" aria-hidden="true">↑</span>
+                <span><strong>Hover &amp; Lift</strong><small>A small lift with a soft rebound</small></span>
+                <span class="concept-arrow" aria-hidden="true">↗</span>
+            </button>
+        </nav>
+
+        <section class="landing-preview" aria-label="Landing page preview">
+            <div class="portfolio-preview">
+                <span class="kicker">THIVAKAR S P / PORTFOLIO</span>
+                <h2>Cloud &amp;<br> Backend Engineer</h2>
+                <p>I build scalable backend systems, cloud infrastructure, and tools that make complex systems easier to work with.</p>
+                <a href="index.html#projects">See my work <span aria-hidden="true">↗</span></a>
+            </div>
+            <article class="guide" data-active="glide" aria-labelledby="scene-title">
+                <div class="scene">
+                    <canvas id="sage-stage" width="640" height="384" role="img" aria-label="Sage glides in on her broom and eases into a hover.">Pocket Sage flying on her broom.</canvas>
+                    <div class="scene-top">
+                        <span class="sage-name"><span aria-hidden="true"></span> POCKET SAGE</span>
+                        <button type="button" id="motion-toggle">Pause motion</button>
+                    </div>
+                </div>
+                <div class="guide-copy">
+                    <div>
+                        <h3 id="scene-title">Glide In</h3>
+                        <p id="scene-description">Sage glides in on her broom, slows down, and floats into place.</p>
+                    </div>
+                    <button type="button" class="scene-action" id="scene-action">
+                        <span id="action-label">Replay movement</span><span aria-hidden="true">↻</span>
+                    </button>
+                </div>
+                <p class="screen-reader" id="scene-status" role="status"></p>
+            </article>
+        </section>
+    </main>
+</body>
+</html>

@@ -6,9 +6,11 @@
  *  - Single-layer fixed #sage-follower stage with rAF spring physics & velocity lean (cursor + scroll)
  *  - Expressive 3D micro-interactions (typing listen, card glance, edge peek, celebrate, 45s doze, 404 lost)
  *  - Page-aware smart prompts, linger nudges, agentic navigation, 404 rescue, Audience & Sound toggles
- *  - Single always-visible bottom Rest Sage / Wake Sage toggle pill + Alt+S / Shift+R / / / Ctrl+K / Escape
+ *  - Inline home conversation, subpage chat, and keyboard shortcuts
  */
-import PixelSage from './pixel-sage.js?v=portrait2';
+import PixelSage from './pixel-sage.js?v=plain-chat';
+import { getSageChatPose } from './sage-chat-poses.js?v=20';
+import './sage-audio.js?v=guide4';
 
 (function initPocketSageModule() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -19,9 +21,9 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     const SAGE_SESSION_KEY = 'pocket_sage_session_id';
     const SAGE_HISTORY_KEY = 'pocket_sage_history_v1';
     const SAGE_RESTED_KEY = 'pocketSageRested';
-    const SAGE_WELCOMED_KEY = 'pocketSageWelcomed';
+    const SAGE_WELCOMED_KEY = 'pocketSageWelcomedV5';
+    const SAGE_COMPANION_KEY = 'pocketSageCompanion';
     const SAGE_AUDIENCE_KEY = 'pocketSageAudience';
-    const SAGE_SOUND_KEY = 'pocketSageSound';
     const SAGE_ACCENT_UNLOCKED_KEY = 'pocketSageAccentUnlocked';
     const SAGE_ACCENT_KEY = 'pocketSageAccent';
     const SAGE_HUNT_PB_KEY = 'pocket_sage_hunt_pb_v1';
@@ -40,18 +42,17 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     const MAX_HISTORY_ITEMS = 50;
     const RAG_RATE_LIMIT = 5;
-    const RAG_RATE_WINDOW_MS = 60 * 1000;
-    const HEALTH_TIMEOUT_MS = 65000;
+    const RAG_RATE_WINDOW_MS = 60_000;
+    const HEALTH_TIMEOUT_MS = 8000;
     const HEALTH_SLOW_THRESHOLD_MS = 2000;
     const HEALTH_POLL_INTERVAL_MS = 2500;
-    const CHAT_TIMEOUT_MS = 35000;
+    const CHAT_TIMEOUT_MS = 45000;
     const MAX_CHAT_RETRIES = 3;
 
     const SPRITE_BASE_SIZE = 220;
     const STAGE_SIZE = 84;
     const HALF_STAGE = STAGE_SIZE / 2;
     const VIEWPORT_PAD = 14;
-    const WELCOME_DURATION_MS = 6000;
     const DOZE_IDLE_MS = 45000;
     const LINGER_DELAY_MS = 8500;
     const TOUR_STEP_MS = 9500;
@@ -96,30 +97,8 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         return Math.max(min, Math.min(max, v));
     }
 
-    function resolveApiUrl() {
-        try {
-            const params = new URLSearchParams(window.location.search);
-            const override = params.get('sage_api') || window.__POCKET_SAGE_API_URL__;
-            if (override) return String(override).replace(/\/+$/, '');
-        } catch (_) {
-            // Ignore URL parsing issues
-        }
-        const host = window.location.hostname;
-        if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') {
-            return 'http://localhost:8000';
-        }
-        return 'https://pocket-sage-backend.onrender.com';
-    }
-
-    const SAGE_API_URL = resolveApiUrl();
-
-    function getTimeOfDayGreeting() {
-        const h = new Date().getHours();
-        if (h >= 5 && h < 12) return 'Good morning.';
-        if (h >= 12 && h < 17) return 'Good afternoon.';
-        if (h >= 17 && h < 22) return 'Good evening.';
-        return 'Late-night browsing?';
-    }
+    const localSite = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    const SAGE_API_URL = localSite ? 'http://localhost:8000' : 'https://pocket-sage-backend.onrender.com';
 
     function readStorage(key, fallback = '') {
         try {
@@ -143,15 +122,19 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     }
 
     function generateUuid() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        if (typeof window.crypto.randomUUID === 'function') {
             return window.crypto.randomUUID();
         }
-        return 'sage-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     }
 
     function getSessionId() {
         let id = readStorage(SAGE_SESSION_KEY, '');
-        if (!id) {
+        if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(id)) {
             id = generateUuid();
             writeStorage(SAGE_SESSION_KEY, id);
         }
@@ -227,56 +210,26 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         return escapeHtml(str).replace(/'/g, '&#39;');
     }
 
-    // ── Minimal Retro Monochrome Web Audio SFX (Muted by Default) ─────────
-    let isSoundEnabled = readStorage(SAGE_SOUND_KEY, '0') === '1';
-    let audioCtx = null;
-
-    function playTone(kind) {
-        if (!isSoundEnabled || isReducedMotion()) return;
-        const AudioCtor = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtor) return;
-        try {
-            if (!audioCtx) audioCtx = new AudioCtor();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-
-            const seq =
-                kind === 'wake' ? [440, 660] :
-                kind === 'dock' ? [280] :
-                kind === 'celebrate' ? [523, 659, 784] :
-                [523, 784];
-
-            const now = audioCtx.currentTime;
-            seq.forEach((freq, idx) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = kind === 'dock' ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-                gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
-                gain.gain.exponentialRampToValueAtTime(0.025, now + idx * 0.065 + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.085);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now + idx * 0.065);
-                osc.stop(now + idx * 0.065 + 0.095);
-            });
-        } catch (_) {
-            // Ignore audio restriction errors
-        }
-    }
+    // ── Shared site sound effects ────────────────────────────────────────
+    const audio = window.SageAudio;
+    function playTone(kind, detail) { audio?.play(kind, detail); }
 
     // ── Page & Dock Anchor Discovery ──────────────────────────────────────
     function detectPageKind() {
         const path = (window.location.pathname || '').toLowerCase();
         if (path.includes('project-detail')) return 'project-detail';
         if (path.includes('404')) return '404';
-        if (document.querySelector('.hero-right .rag-widget')) return 'home';
+        if (document.getElementById('sage-lounge')) return 'home';
         return 'subpage';
     }
 
     const pageKind = detectPageKind();
-    const inlineWidget = pageKind === 'home' ? document.querySelector('.hero-right .rag-widget') : null;
-    const hasInlineWidget = !!inlineWidget;
-    if (!hasInlineWidget && document.body) {
+    const lounge = pageKind === 'home' ? document.getElementById('sage-lounge') : null;
+    const hasLounge = !!lounge;
+    const loungeTour = lounge?.querySelector('.sage-lounge-tour');
+    const loungeTourLabel = loungeTour?.querySelector('.sage-lounge-tour-label');
+    const loungeScene = lounge?.querySelector('.sage-lounge-scene');
+    if (!hasLounge && document.body) {
         document.body.classList.add('sage-subpage');
     }
 
@@ -329,86 +282,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         `;
     }
 
-    function normalizeInlineWidget(widget) {
-        if (!widget) return null;
-        const header = widget.querySelector('.rag-header');
-        if (header) {
-            let left = header.querySelector('.rag-header-left');
-            if (!left) {
-                left = document.createElement('div');
-                left.className = 'rag-header-left';
-                Array.from(header.childNodes).forEach((node) => left.appendChild(node));
-                header.appendChild(left);
-            }
-
-            if (!left.querySelector('#home-dock')) {
-                const dock = document.createElement('div');
-                dock.id = 'home-dock';
-                dock.className = 'sage-dock-slot';
-                dock.setAttribute('aria-hidden', 'true');
-                left.insertBefore(dock, left.firstChild);
-            }
-
-            const subtitleEl = header.querySelector('.rag-header-subtitle');
-            if (subtitleEl && !subtitleEl.querySelector('.rag-status-dot')) {
-                const text = subtitleEl.textContent.trim() || "Your guide to Thivakar's work";
-                subtitleEl.innerHTML = '';
-                const dot = document.createElement('span');
-                dot.className = 'rag-status-dot';
-                dot.setAttribute('aria-hidden', 'true');
-                const span = document.createElement('span');
-                span.className = 'rag-status-label';
-                span.textContent = text;
-                subtitleEl.appendChild(dot);
-                subtitleEl.appendChild(span);
-            }
-
-            let actions = header.querySelector('.rag-header-actions');
-            if (!actions) {
-                actions = document.createElement('div');
-                actions.className = 'rag-header-actions';
-                header.appendChild(actions);
-            }
-            if (!actions.querySelector('.sage-sound-btn')) {
-                const soundBtn = document.createElement('button');
-                soundBtn.type = 'button';
-                soundBtn.className = 'rag-header-btn sage-sound-btn';
-                soundBtn.textContent = isSoundEnabled ? 'SFX' : 'Mute';
-                soundBtn.setAttribute('aria-label', 'Toggle Sage sound effects');
-                soundBtn.setAttribute('aria-pressed', isSoundEnabled ? 'true' : 'false');
-                actions.insertBefore(soundBtn, actions.firstChild);
-            }
-            if (!actions.querySelector('.sage-rest-btn')) {
-                const restBtn = document.createElement('button');
-                restBtn.type = 'button';
-                restBtn.className = 'rag-header-btn sage-rest-btn';
-                restBtn.textContent = 'Rest';
-                restBtn.setAttribute('aria-label', 'Rest Pocket Sage');
-                restBtn.setAttribute('aria-pressed', 'false');
-                restBtn.title = 'Rest or wake Sage (Alt+S)';
-                actions.insertBefore(restBtn, actions.firstChild);
-            }
-            if (!actions.querySelector('.rag-clear-btn')) {
-                const clearBtn = document.createElement('button');
-                clearBtn.type = 'button';
-                clearBtn.className = 'rag-header-btn rag-clear-btn';
-                clearBtn.textContent = 'Clear';
-                clearBtn.setAttribute('aria-label', 'Clear conversation');
-                actions.appendChild(clearBtn);
-            }
-        }
-
-        // Upgrade suggestions area with audience toggle + smart prompts slot
-        const oldSuggestions = widget.querySelector('.rag-suggestions');
-        if (oldSuggestions && !widget.querySelector('.sage-chat-controls')) {
-            const wrapper = document.createElement('div');
-            wrapper.innerHTML = buildControlsMarkup(getSmartPrompts());
-            oldSuggestions.replaceWith(...Array.from(wrapper.children));
-        }
-
-        return widget;
-    }
-
     function ensureStageDom() {
         let cornerDock = document.getElementById('corner-dock');
         if (!cornerDock) {
@@ -459,9 +332,9 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         return { cornerDock, follower, sprite, bubble };
     }
 
-    function createDrawerAndBarDom() {
+    function createAssistantDom() {
         let drawer = document.getElementById('sage-drawer');
-        if (!drawer) {
+        if (!hasLounge && !drawer) {
             drawer = document.createElement('aside');
             drawer.id = 'sage-drawer';
             drawer.className = 'sage-drawer';
@@ -482,7 +355,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                         </div>
                     </div>
                     <div class="rag-header-actions">
-                        <button type="button" class="rag-header-btn sage-sound-btn" aria-label="Toggle Sage sound effects" aria-pressed="${isSoundEnabled}">${isSoundEnabled ? 'SFX' : 'Mute'}</button>
+                        <button type="button" class="rag-header-btn sage-sound-btn" data-sage-sound-toggle data-sage-sound-compact>${audio.isEnabled() ? 'SFX on' : 'SFX off'}</button>
                         <button type="button" class="rag-header-btn sage-rest-btn" aria-label="Rest Pocket Sage" aria-pressed="false" title="Rest or wake Sage (Alt+S)">Rest</button>
                         <button type="button" class="rag-header-btn rag-clear-btn" aria-label="Clear conversation">Clear</button>
                         <button type="button" class="rag-header-btn sage-drawer-close" aria-label="Close Pocket Sage">ESC &times;</button>
@@ -491,36 +364,18 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                 <div class="rag-messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
                 ${buildControlsMarkup(getSmartPrompts())}
                 <div class="rag-input-area">
-                    <input type="text" class="rag-input" placeholder="Ask Pocket Sage... (/ or Ctrl+K)" aria-label="Ask a question" maxlength="500">
+                    <input type="text" id="rag-input" class="rag-input" placeholder="Ask Pocket Sage... (/ or Ctrl+K)" aria-label="Ask a question" maxlength="500">
                     <button type="button" class="rag-send" aria-label="Send message">Send</button>
                 </div>
             `;
             document.body.appendChild(drawer);
         }
 
-        let actionBar = document.getElementById('sage-action-bar');
-        if (!actionBar) {
-            actionBar = document.createElement('div');
+        let launcher = document.getElementById('sage-launcher');
+        if (!hasLounge && !launcher) {
+            const actionBar = document.createElement('div');
             actionBar.id = 'sage-action-bar';
             actionBar.className = 'sage-action-bar';
-            document.body.appendChild(actionBar);
-        }
-
-        let recallPill = document.getElementById('sage-recall-pill');
-        if (!recallPill) {
-            recallPill = document.createElement('button');
-            recallPill.type = 'button';
-            recallPill.id = 'sage-recall-pill';
-            recallPill.className = 'sage-recall-pill is-visible';
-            recallPill.setAttribute('aria-pressed', 'false');
-            recallPill.setAttribute('aria-label', 'Rest Pocket Sage');
-            recallPill.title = 'Rest or wake Sage (Alt+S)';
-            recallPill.textContent = 'Rest Sage';
-            actionBar.appendChild(recallPill);
-        }
-
-        let launcher = document.getElementById('sage-launcher');
-        if (!launcher) {
             launcher = document.createElement('button');
             launcher.type = 'button';
             launcher.id = 'sage-launcher';
@@ -529,6 +384,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             launcher.setAttribute('aria-controls', 'sage-drawer');
             launcher.innerHTML = `<span class="sage-launcher-dot" aria-hidden="true"></span><span>Ask Sage</span>`;
             actionBar.appendChild(launcher);
+            document.body.appendChild(actionBar);
         }
 
         let tourHud = document.getElementById('sage-tour-hud');
@@ -630,12 +486,14 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             document.body.appendChild(leaderboardCard);
         }
 
-        return { drawer, recallPill, launcher, tourHud, huntHud, briefingModal, leaderboardCard };
+        return { drawer, launcher, tourHud, huntHud, briefingModal, leaderboardCard };
     }
 
-    normalizeInlineWidget(inlineWidget);
     const { cornerDock, follower, sprite, bubble } = ensureStageDom();
-    const { drawer, recallPill, launcher, tourHud, huntHud, briefingModal, leaderboardCard } = createDrawerAndBarDom();
+    const { drawer, launcher, tourHud, huntHud, briefingModal, leaderboardCard } = createAssistantDom();
+    const chatPanel = lounge || drawer;
+    const chatInput = chatPanel.querySelector('.rag-input');
+    const loungeOptions = lounge?.querySelector('.sage-lounge-options');
     const homeDock = document.getElementById('home-dock');
     const chatDock = document.getElementById('chat-dock');
     const huntArenaEl = document.getElementById('sage-hunt-arena');
@@ -644,10 +502,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     const hasHuntArena = !!(huntArenaEl && huntArenaField);
 
     function getChatPanels() {
-        const panels = [];
-        if (inlineWidget) panels.push(inlineWidget);
-        if (drawer) panels.push(drawer);
-        return panels;
+        return [chatPanel];
     }
 
     // ── 3D Character Adapter ──────────────────────────────────────────────
@@ -727,14 +582,142 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     let pointerY = window.innerHeight ? window.innerHeight * 0.45 : 350;
     let hasPointerMoved = false;
     let flying = false;
-    let companionChoice = null;
-    let launchTarget = null;
-    let launchTimer;
+    const arcadeFrame = document.getElementById('spellbound-chase-frame');
+    let arcadePointer = false;
+    let arcadeVisible = false;
+    let arcadePlaying = false;
+    let arcadeInside = false;
+    let arcadeArrival = null;
+    let arcadeArrivalTimer = null;
+    let arcadeArtwork = null;
+    let arcadeArtworkActive = false;
+    let arcadePointerPosition = null;
+    const arcadeArtRatio = .6;
+    let arcadeReaction = null;
+    let arcadeReactionTimer = null;
+    let arcadeReactionAnimation = null;
+
+    function stopArcadeReaction() {
+        clearTimeout(arcadeReactionTimer);
+        arcadeReactionTimer = null;
+        arcadeReactionAnimation?.cancel();
+        arcadeReactionAnimation = null;
+        arcadeReaction = null;
+        delete follower.dataset.arcadeReaction;
+    }
+
+    function playArcadeReaction(result, target) {
+        if (!arcadeArtwork || !target || isReducedMotion()) return;
+        stopArcadeReaction();
+        const reaction = ['personal-best', 'loss', 'complete'].includes(result) ? result : 'complete';
+        arcadeReaction = target;
+        follower.dataset.arcadeReaction = reaction;
+        const original = arcadeArtwork.style.transform || 'none';
+        const base = original === 'none' ? '' : original;
+        const frames = reaction === 'personal-best' ? [
+            { transform: original },
+            { transform: `translateY(-22px) rotate(-9deg) ${base}`, offset: .38 },
+            { transform: `translateY(-6px) rotate(5deg) ${base}`, offset: .72 },
+            { transform: original }
+        ] : reaction === 'loss' ? [
+            { transform: original },
+            { transform: `translateY(10px) rotate(11deg) ${base}`, offset: .40 },
+            { transform: `translateY(8px) rotate(9deg) ${base}`, offset: .72 },
+            { transform: original }
+        ] : [
+            { transform: original },
+            { transform: `translateY(-5px) rotate(-4deg) ${base}`, offset: .45 },
+            { transform: original }
+        ];
+        const duration = reaction === 'personal-best' ? 780 : reaction === 'loss' ? 840 : 520;
+        arcadeReactionAnimation = arcadeArtwork.animate(frames, { duration, easing: 'ease-in-out' });
+        arcadeReactionTimer = setTimeout(() => {
+            stopArcadeReaction();
+            ensureStageLoop();
+        }, duration);
+        ensureStageLoop();
+    }
+
+    function drawArcadeArtwork(pose) {
+        const draw = arcadeFrame?.contentWindow?.drawSageHandoff;
+        if (typeof draw !== 'function') return false;
+        if (!arcadeArtwork) {
+            arcadeArtwork = document.createElement('canvas');
+            arcadeArtwork.className = 'sage-arcade-art';
+            arcadeArtwork.width = 180;
+            arcadeArtwork.height = 120;
+            arcadeArtwork.setAttribute('aria-hidden', 'true');
+            sprite.appendChild(arcadeArtwork);
+        }
+        draw(arcadeArtwork.getContext('2d'), pose);
+        arcadeArtwork.style.transform = `rotate(${pose.rotation || 0}rad) scale(${pose.scaleX || 1}, ${pose.scaleY || 1})`;
+        if (!arcadeArtworkActive) {
+            arcadeArtworkActive = true;
+            posScale *= .99 / arcadeArtRatio;
+            velScale = 0;
+            follower.classList.add('using-arcade-art');
+        }
+        return true;
+    }
+
+    function returnToCompanionArtwork() {
+        if (!arcadeArtworkActive) return;
+        arcadeArtworkActive = false;
+        posScale *= arcadeArtRatio / .99;
+        velScale = 0;
+        follower.classList.remove('using-arcade-art');
+    }
+
+    function updateArcadeHandoff() {
+        if (arcadePointer || arcadeInside || arcadeArrival || arcadeReaction) hideBubble();
+        follower.classList.toggle('in-arcade-round', Boolean(arcadeInside && arcadeVisible && flying));
+        ensureStageLoop();
+    }
+
+    function arcadePoint(point) {
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+        const rect = arcadeFrame.getBoundingClientRect();
+        return {
+            x: rect.left + point.x - HALF_STAGE,
+            y: rect.top + point.y - HALF_STAGE,
+            scale: arcadeArtworkActive && Number.isFinite(point.scale) ?
+                120 * point.scale / SPRITE_BASE_SIZE :
+                (homeDock?.offsetHeight || STAGE_SIZE) / SPRITE_BASE_SIZE
+        };
+    }
+
+    function finishArcadeArrival(entered) {
+        if (!arcadeArrival) return;
+        const { id } = arcadeArrival;
+        if (entered) {
+            const target = arcadePoint(arcadeArrival.point);
+            if (target) {
+                posX = target.x;
+                posY = target.y;
+                posScale = target.scale;
+                velX = velY = velScale = 0;
+                applyStageTransform(posX, posY, posScale);
+            }
+        }
+        clearTimeout(arcadeArrivalTimer);
+        arcadeArrivalTimer = null;
+        arcadeArrival = null;
+        arcadeInside = entered;
+        updateArcadeHandoff();
+        arcadeFrame.contentWindow?.postMessage({ type: 'sage-arcade-arrived', id, entered }, location.origin);
+    }
+    const savedCompanionChoice = readStorage(SAGE_COMPANION_KEY);
+    let companionChoice = savedCompanionChoice === 'fly' ? true : savedCompanionChoice === 'solo' ? false : null;
+    let takeoffTimer = null;
+    let takeoffStarted = 0;
+    let landingStarted = null;
+    let landingTimer = null;
+    let loungeFlightTimer = null;
     let emberTimer;
     let lastEmber = 0;
 
     function shedEmber() {
-        if (!flying || follower.dataset.launch || document.hidden || isReducedMotion()) return;
+        if (!flying || arcadeInside || takeoffTimer !== null || document.hidden || isReducedMotion()) return;
         const now = performance.now();
         const moving = Math.hypot(velX, velY) > 25;
         if (now - lastEmber < (moving ? 35 : 320)) return;
@@ -752,20 +735,41 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         setTimeout(() => spark.remove(), 680);
     }
 
-    function setFlight(active) {
+    function setFlight(active, silent = false) {
         if (!active) {
-            clearTimeout(launchTimer);
-            launchTarget = null;
+            stopArcadeReaction();
+            finishArcadeArrival(false);
+            arcadeInside = false;
+            returnToCompanionArtwork();
+        }
+        const interrupted = !active && takeoffTimer !== null;
+        if (interrupted) {
+            clearTimeout(takeoffTimer);
+            takeoffTimer = null;
+            delete follower.dataset.takeoff;
             delete follower.dataset.launch;
         }
         if (active === flying) return;
+        const wasFlying = flying;
+        if (active) cancelLoungeLanding();
+        const dockFlight = sprite.querySelector('.sage-chat-figure')?.dataset.dockFlight;
+        if (active && takeoffTimer === null && homeDock && follower.parentNode === homeDock && dockFlight !== 'air') {
+            launchFromLounge();
+        }
         flying = active;
+        updateArcadeHandoff();
+        if (active && takeoffTimer === null) {
+            if (!silent && !welcomeActive) playTone('launch');
+        }
         clearInterval(emberTimer);
         if (active) emberTimer = setInterval(shedEmber, 360);
-        follower.classList.toggle('flying', active && !follower.dataset.launch);
-        follower.classList.toggle('at-launcher', !active && !tourActive && launcher.classList.contains('is-visible'));
-        launcher.classList.toggle('has-portrait', !active && !tourActive && !isRested);
+        follower.classList.toggle('flying', active && takeoffTimer === null);
+        if (!active && wasFlying && !interrupted && homeDock && !isReducedMotion()) {
+            follower.classList.add('is-landing');
+        }
+        syncPortraitDock();
         ensureStageLoop();
+        if (interrupted && tourActive && !tourHud.classList.contains('is-active')) showTourStop(0);
     }
     let lastActivityAt = Date.now();
     let isDozing = false;
@@ -796,10 +800,43 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             '.interactive-target', '.lightbox-close-btn', '.bottom-nav-item', '.project-card',
             '.dossier-item', '.bento-card', '.proof-metric-item', '.btn-action', '.btn-action-primary',
             '.btn-action-ghost', '.rag-chip', '.rag-send', '.rag-retry-btn', '.rag-header-btn',
-            '.sage-launcher', '.sage-recall-pill', '.sage-audience-btn', '.sage-404-btn',
+            '.sage-launcher', '.sage-audience-btn', '.sage-404-btn',
             '.sage-mini-tool', '.sage-accent-dot', '.sage-hunt-node',
             '#sage-bubble', '.action-btn', '.back-link', '.theme-toggle-btn', '.p-node'
         ].join(', ');
+        const nativeSelector = 'input, textarea, select, iframe, object, embed, video[controls], dialog:modal, [popover]:popover-open, [data-native-cursor]';
+        const customPointer = matchMedia('(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)');
+        let pointerPresent = false;
+        let scrollCursorFrame = null;
+
+        function enterArcade() {
+            arcadePointer = true;
+            if (fsmState === STATES.FOLLOWING && supportsDesktopHints() && !huntActive && !isRested) {
+                setFlight(true, true);
+            }
+            updateArcadeHandoff();
+        }
+
+        function paintPointer(target) {
+            const visible = pointerPresent && customPointer.matches && target &&
+                !target.isContentEditable && !target.closest(nativeSelector);
+            cursor.classList.toggle('is-visible', Boolean(visible));
+            document.documentElement.classList.toggle('has-sage-cursor', Boolean(visible));
+            const interactive = visible && target.closest(interactiveSelector);
+            cursor.classList.toggle('is-hovering', Boolean(interactive && !interactive.matches(':disabled, [aria-disabled="true"]')));
+        }
+
+        function resetPointer(event) {
+            if (arcadeFrame && arcadeVisible && (document.activeElement === arcadeFrame ||
+                (event?.type === 'pointerout' && document.elementFromPoint(event.clientX, event.clientY) === arcadeFrame))) {
+                enterArcade();
+            }
+            pointerPresent = false;
+            hasPointerMoved = false;
+            if (loungeFlightTimer === null && !arcadePointer) setFlight(false);
+            cursor.classList.remove('is-clicking');
+            paintPointer(null);
+        }
 
         let lensRafId = null;
         let lensElements = null;
@@ -829,17 +866,32 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         }
 
         function updatePosition(e) {
-            if (!e || typeof e.clientX !== 'number') return;
+            if (e.pointerType === 'touch' || !(e.target instanceof Element)) return;
+            if (e.target.closest('iframe, object, embed')) {
+                if (e.target === arcadeFrame) {
+                    enterArcade();
+                }
+                resetPointer();
+                return;
+            }
+            if (arcadePointer) {
+                arcadePointer = false;
+                arcadePointerPosition = null;
+                updateArcadeHandoff();
+            }
+            if (!arcadeInside && !arcadeArrival && !arcadeReaction) returnToCompanionArtwork();
+            pointerPresent = true;
             pointerX = e.clientX;
             pointerY = e.clientY;
             hasPointerMoved = true;
-            if (fsmState === STATES.FOLLOWING && !huntActive && !tourActive && supportsDesktopHints()) {
-                setFlight(true);
+            if (fsmState === STATES.FOLLOWING && !huntActive && supportsDesktopHints()) {
+                setFlight(true, true);
                 ensureStageLoop();
             }
             recordActivity(true);
             cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-            cursor.classList.add('is-visible');
+            paintPointer(e.target);
+            cursor.classList.toggle('is-clicking', Boolean(e.buttons & 1) && cursor.classList.contains('is-visible'));
 
             if (lensRafId === null && !isReducedMotion() && !isMobileOrCoarse()) {
                 lensRafId = requestAnimationFrame(() => updateColorLens(pointerX, pointerY));
@@ -859,51 +911,101 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         }
 
         window.addEventListener('pointermove', updatePosition, { passive: true });
-        window.addEventListener('mousemove', updatePosition, { passive: true });
-
-        document.addEventListener('mouseleave', () => {
-            setFlight(false);
-            cursor.classList.remove('is-visible', 'is-hovering', 'is-clicking');
-        });
-
-        document.addEventListener('mouseenter', (e) => {
-            cursor.classList.add('is-visible');
-            updatePosition(e);
-        });
-
-        window.addEventListener('mousedown', () => {
-            recordActivity(true);
-            cursor.classList.add('is-clicking');
-        });
-
-        window.addEventListener('mouseup', () => {
-            cursor.classList.remove('is-clicking');
-        });
-
-        document.addEventListener('mouseover', (e) => {
-            if (e.target && e.target.closest && e.target.closest(interactiveSelector)) {
-                cursor.classList.add('is-hovering');
+        window.addEventListener('pointerover', updatePosition, { passive: true });
+        window.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'touch') resetPointer();
+            else updatePosition(event);
+        }, { passive: true });
+        window.addEventListener('pointerup', () => cursor.classList.remove('is-clicking'), { passive: true });
+        window.addEventListener('pointerout', event => {
+            if (event.relatedTarget === arcadeFrame && arcadeFrame) {
+                enterArcade();
             }
-        });
-
-        document.addEventListener('mouseout', (e) => {
-            const targetMatch = e.target && e.target.closest && e.target.closest(interactiveSelector);
-            if (!targetMatch) return;
-            const relatedMatch = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(interactiveSelector);
-            if (!relatedMatch) cursor.classList.remove('is-hovering');
-        });
+            if (!event.relatedTarget || event.relatedTarget.closest?.('iframe, object, embed')) resetPointer();
+        }, { passive: true });
+        window.addEventListener('pointercancel', resetPointer);
+        window.addEventListener('blur', resetPointer);
+        if (arcadeFrame) {
+            arcadeFrame.addEventListener('pointerenter', () => {
+                enterArcade();
+                resetPointer();
+            });
+            window.addEventListener('message', event => {
+                if (event.source !== arcadeFrame.contentWindow || event.origin !== location.origin) return;
+                if (event.data?.type === 'sage-arcade-enter') {
+                    stopArcadeReaction();
+                    finishArcadeArrival(false);
+                    const point = arcadePoint(event.data.point);
+                    if (!arcadeVisible || !point || !flying || isReducedMotion()) {
+                        arcadeFrame.contentWindow?.postMessage({ type: 'sage-arcade-arrived', id: event.data.id, entered: false }, location.origin);
+                        return;
+                    }
+                    arcadePointer = true;
+                    drawArcadeArtwork(event.data.point);
+                    arcadeArrival = {
+                        id: event.data.id, point: event.data.point, started: performance.now(),
+                        from: { x: posX, y: posY, scale: posScale }
+                    };
+                    arcadeArrivalTimer = setTimeout(() => finishArcadeArrival(true), 770);
+                    ensureStageLoop();
+                } else if (event.data?.type === 'sage-arcade-phase') {
+                    arcadePlaying = event.data.phase === 'playing';
+                    if (!arcadePlaying && arcadeInside) {
+                        if (event.data.point) drawArcadeArtwork(event.data.point);
+                        const exit = arcadePoint(event.data.point);
+                        if (exit && arcadeVisible && flying) {
+                            posX = exit.x;
+                            posY = exit.y;
+                            posScale = exit.scale;
+                            velX = velY = velScale = 0;
+                            applyStageTransform(posX, posY, posScale);
+                        }
+                        arcadeInside = false;
+                        if (event.data.phase === 'ended' && arcadeVisible && flying) {
+                            playArcadeReaction(event.data.result, exit);
+                        }
+                    }
+                    updateArcadeHandoff();
+                } else if (event.data?.type === 'sage-arcade-pointer') {
+                    enterArcade();
+                    const point = event.data.point;
+                    if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+                        arcadePointerPosition = point;
+                    }
+                    resetPointer();
+                }
+            });
+            new IntersectionObserver(([entry]) => {
+                arcadeVisible = entry.isIntersecting;
+                if (!arcadeVisible) {
+                    stopArcadeReaction();
+                    arcadePointer = false;
+                    finishArcadeArrival(false);
+                    arcadeInside = false;
+                    arcadePointerPosition = null;
+                    returnToCompanionArtwork();
+                    if (!hasPointerMoved && loungeFlightTimer === null) setFlight(false);
+                }
+                updateArcadeHandoff();
+            }).observe(arcadeFrame);
+        }
+        document.addEventListener('visibilitychange', () => { if (document.hidden) resetPointer(); });
+        customPointer.addEventListener('change', resetPointer);
+        window.addEventListener('scroll', () => {
+            if (!pointerPresent || scrollCursorFrame !== null) return;
+            scrollCursorFrame = requestAnimationFrame(() => {
+                scrollCursorFrame = null;
+                if (pointerPresent) paintPointer(document.elementFromPoint(pointerX, pointerY));
+            });
+        }, { passive: true, capture: true });
     }
 
     // ── Finite State Machine & Single-Layer Spring Choreography ───────────
     let fsmState = STATES.DOCKED_HOME;
     let isDrawerOpen = false;
-    let isInlineChatFocused = false;
     let isRested = readStorage(SAGE_RESTED_KEY, '') === '1';
-    let isHomeInView = hasInlineWidget;
     let welcomeActive = false;
     let welcomeStageEl = null;
-    let welcomeTimer = null;
-    let welcomeCountdownStarted = false;
 
     let chatActivityPose = null;
     let busyTimer = null;
@@ -928,7 +1030,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     // Guided Tour state
     let tourActive = false;
-    let tourWalk = null;
     let tourIndex = 0;
     let tourTimer = null;
     let tourHighlightedEl = null;
@@ -948,20 +1049,31 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     let isLeaderboardOpen = false;
 
     function getActiveDockElement() {
-        if (fsmState === STATES.DOCKED_CHAT) {
-            if (isDrawerOpen && chatDock) return chatDock;
-            if (hasInlineWidget && isHomeInView && homeDock) return homeDock;
-            return cornerDock;
+        if (isDrawerOpen && chatDock) return chatDock;
+        return homeDock || cornerDock;
+    }
+
+    function syncPortraitDock() {
+        const dock = getActiveDockElement();
+        const isDocked = !huntActive && !tourActive && !flying && !welcomeActive;
+        const atLounge = isDocked && dock === homeDock;
+        follower.classList.toggle('at-launcher', isDocked && dock === cornerDock);
+        follower.classList.toggle('at-lounge', atLounge);
+        if (loungeScene) {
+            const scene = takeoffTimer !== null ? 'launching' :
+                follower.classList.contains('is-landing') || landingTimer !== null ? 'landing' :
+                atLounge && follower.parentNode === homeDock ? 'parked' : 'away';
+            if (loungeScene.dataset.scene !== scene) loungeScene.dataset.scene = scene;
         }
-        if (fsmState === STATES.RESTING) {
-            if (hasInlineWidget && isHomeInView && homeDock) return homeDock;
-            return cornerDock;
+        if (!atLounge && follower.parentNode === homeDock) {
+            const pose = getDockPoseTarget(homeDock);
+            posX = pose.x;
+            posY = pose.y;
+            posScale = pose.scale;
+            velX = velY = velScale = 0;
+            document.body.appendChild(follower);
+            applyStageTransform(posX, posY, posScale);
         }
-        if (fsmState === STATES.WELCOME || fsmState === STATES.DOCKED_HOME) {
-            if (hasInlineWidget && isHomeInView && homeDock) return homeDock;
-            return cornerDock;
-        }
-        return cornerDock;
     }
 
     function getDockPoseTarget(dockEl) {
@@ -969,54 +1081,86 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         return {
             x: rect.left + rect.width / 2 - HALF_STAGE,
             y: rect.top + rect.height / 2 - HALF_STAGE,
-            scale: STAGE_SIZE / SPRITE_BASE_SIZE
+            scale: (dockEl === homeDock ? rect.height : STAGE_SIZE) / SPRITE_BASE_SIZE
         };
     }
 
     function getWelcomeTarget() {
         const vw = window.innerWidth || 1280;
         const vh = window.innerHeight || 800;
-        const sun = welcomeStageEl?.querySelector('.sage-sun').getBoundingClientRect();
+        const sun = welcomeStageEl?.querySelector('.sage-landing-anchor').getBoundingClientRect();
         return {
             x: (sun ? sun.left + sun.width / 2 : vw / 2) - HALF_STAGE,
             y: (sun ? sun.top + sun.height / 2 : vh / 2) - HALF_STAGE,
-            scale: (sun?.width || 220) / SPRITE_BASE_SIZE
+            scale: (sun?.height || 220) / SPRITE_BASE_SIZE
         };
     }
 
     function getTourTarget() {
-        const vw = window.innerWidth || 1280;
-        const vh = window.innerHeight || 800;
+        const size = homeDock?.offsetHeight || STAGE_SIZE;
+        const radius = size / 2;
         const card = tourHud.getBoundingClientRect();
-        const end = tourIndex % 2 ? card.right - STAGE_SIZE : card.left;
-        let x = end;
-        if (tourWalk) {
-            const progress = Math.min(1, (performance.now() - tourWalk.start) / tourWalk.duration);
-            x = tourWalk.from + (end - tourWalk.from) * progress;
-            if (progress === 1) {
-                tourWalk = null;
-                syncChoreographyPose();
-            }
-        }
-        const y = Math.max(VIEWPORT_PAD, card.top - STAGE_SIZE - 5);
-        return { x: clamp(x, 0, vw - STAGE_SIZE), y, scale: STAGE_SIZE / SPRITE_BASE_SIZE };
+        const side = tourIndex % 2 ? card.right - radius : card.left + radius;
+        const x = clamp(side, radius, innerWidth - radius);
+        const y = Math.max(radius + VIEWPORT_PAD, card.top - radius - 9);
+        return { x: x - HALF_STAGE, y: y - HALF_STAGE, scale: size / SPRITE_BASE_SIZE };
     }
 
     function getCurrentTargetPose() {
         if (fsmState === STATES.WELCOME) return getWelcomeTarget();
         if (huntActive && hasHuntArena) return { x: posX, y: posY, scale: STAGE_SIZE / SPRITE_BASE_SIZE };
-        if (tourActive && !isDrawerOpen && !isRested) return getTourTarget();
         if (flying) {
-            if (launchTarget) return launchTarget;
-            const cx = pointerX + (pointerX > innerWidth - 160 ? -96 : 96);
-            const cy = pointerY + (pointerY > innerHeight - 150 ? -68 : 68);
+            if (arcadeReaction) return arcadeReaction;
+            if (arcadeInside) return { x: posX, y: posY, scale: posScale };
+            if (arcadeArrival) return arcadePoint(arcadeArrival.point);
+            if (takeoffTimer !== null && homeDock) {
+                const dock = getDockPoseTarget(homeDock);
+                const elapsed = performance.now() - takeoffStarted;
+                const grip = easeBetween(elapsed, 165, 510);
+                const lift = easeBetween(elapsed, 695, 1060);
+                return { ...dock, x: dock.x + grip * 5 + lift * 19, y: dock.y + grip * 3 - lift * 31 };
+            }
+            if (loungeFlightTimer !== null) {
+                const dock = getDockPoseTarget(homeDock);
+                return { ...dock, x: dock.x + 11, y: dock.y - 38 };
+            }
+            const size = homeDock?.offsetHeight || STAGE_SIZE;
+            const radius = size / 2;
+            if (arcadePointer && arcadeVisible) {
+                const rect = arcadeFrame.getBoundingClientRect();
+                const pointer = arcadePointerPosition;
+                const x = pointer ? rect.left + pointer.x : pointerX;
+                const y = pointer ? rect.top + pointer.y : pointerY;
+                const gapX = Math.max(76, radius + 24);
+                const gapY = Math.max(45, radius * .68);
+                return {
+                    x: clamp(x + (x > innerWidth - gapX - radius ? -gapX : gapX), radius, innerWidth - radius) - HALF_STAGE,
+                    y: clamp(y + (y > innerHeight - gapY - radius ? -gapY : gapY), radius, innerHeight - radius) - HALF_STAGE,
+                    scale: size / SPRITE_BASE_SIZE * (arcadeArtworkActive ? .99 / arcadeArtRatio : 1)
+                };
+            }
+            const offsetX = Math.max(96, radius + 38);
+            const offsetY = Math.max(68, radius * .72);
+            const cx = pointerX + (pointerX > innerWidth - offsetX - radius ? -offsetX : offsetX);
+            const cy = pointerY + (pointerY > innerHeight - offsetY - radius ? -offsetY : offsetY);
             return {
-                x: clamp(cx, 65, innerWidth - 65) - HALF_STAGE,
-                y: clamp(cy, 50, innerHeight - 50) - HALF_STAGE,
-                scale: STAGE_SIZE / SPRITE_BASE_SIZE
+                x: clamp(cx, radius, innerWidth - radius) - HALF_STAGE,
+                y: clamp(cy, radius, innerHeight - radius) - HALF_STAGE,
+                scale: size / SPRITE_BASE_SIZE * (arcadeArtworkActive ? .99 / arcadeArtRatio : 1)
             };
         }
+        if (tourActive) return getTourTarget();
+        if (homeDock && follower.classList.contains('is-landing')) {
+            const dock = getDockPoseTarget(homeDock);
+            const descent = landingStarted === null ? 0 : easeBetween(performance.now() - landingStarted, 0, 330);
+            return { ...dock, x: dock.x + 12 * (1 - descent), y: dock.y - 29 * (1 - descent) };
+        }
         return getDockPoseTarget(getActiveDockElement());
+    }
+
+    function easeBetween(value, start, end) {
+        const progress = clamp((value - start) / (end - start), 0, 1);
+        return progress * progress * (3 - 2 * progress);
     }
 
     function applyStageTransform(x, y, scale) {
@@ -1031,6 +1175,23 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         }
         follower.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
         sprite.style.transform = `scale(${scale.toFixed(4)})`;
+
+        if (follower.classList.contains('at-lounge') && follower.parentNode !== homeDock) {
+            const dock = getDockPoseTarget(homeDock);
+            const landing = follower.classList.contains('is-landing');
+            if (landing && landingStarted === null &&
+                Math.hypot(x - dock.x - 12, y - dock.y + 29) < 3) {
+                landingStarted = performance.now();
+            }
+            const reachedFloor = !landing || (landingStarted !== null && performance.now() - landingStarted >= 330);
+            if (reachedFloor && Math.hypot(x - dock.x, y - dock.y) < 1 && Math.abs(scale - dock.scale) < .005) {
+                homeDock.appendChild(follower);
+                follower.classList.remove('is-landing');
+                landingStarted = null;
+                if (landing && !isReducedMotion()) settleAtLounge();
+                syncPortraitDock();
+            }
+        }
 
         if (bubble) {
             const vw = window.innerWidth || 1280;
@@ -1135,12 +1296,21 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         scrollVelY *= Math.exp(-8 * dt);
         if (Math.abs(scrollVelY) < 4) scrollVelY = 0;
 
-        if (hasInlineWidget) {
-            checkHomeInViewWithHysteresis();
-        }
 
         const target = getCurrentTargetPose();
         const reduced = isReducedMotion();
+
+        if (arcadeArrival && !reduced) {
+            const progress = easeBetween(now - arcadeArrival.started, 0, 720);
+            const from = arcadeArrival.from;
+            posX = from.x + (target.x - from.x) * progress;
+            posY = from.y + (target.y - from.y) * progress - Math.sin(progress * Math.PI) * 18;
+            posScale = from.scale + (target.scale - from.scale) * progress;
+            velX = velY = velScale = 0;
+            applyStageTransform(posX, posY, posScale);
+            ensureStageLoop();
+            return;
+        }
 
         if (reduced) {
             posX = target.x;
@@ -1194,14 +1364,21 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             Math.abs(velY) < 1.5 &&
             Math.abs(scrollVelY) < 4;
 
-        if (!settled || (glanceTarget && now < glanceTarget.until)) {
+        if (settled && arcadeArtworkActive && !arcadeInside && !arcadeArrival && !arcadeReaction) {
+            returnToCompanionArtwork();
+            applyStageTransform(posX, posY, posScale);
+        }
+
+        if (!settled || takeoffTimer !== null || follower.classList.contains('is-landing') ||
+            arcadeArrival !== null || arcadeReaction !== null ||
+            (glanceTarget && now < glanceTarget.until)) {
             ensureStageLoop();
         }
     }
 
     function syncChoreographyPose() {
         if (tourActive) {
-            drivePose(tourWalk ? 'walking' : 'speaking');
+            drivePose(flying ? 'following' : 'speaking');
             return;
         }
         if (fsmState === STATES.RESTING) {
@@ -1236,17 +1413,16 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     }
 
     function updateRestAndLauncherUI() {
-        setFlight(fsmState === STATES.FOLLOWING && hasPointerMoved && !tourActive && !huntActive && supportsDesktopHints());
-        const showLauncher = !isDrawerOpen && !welcomeActive && (!hasInlineWidget || !isHomeInView);
-        launcher.classList.toggle('is-visible', showLauncher);
-        follower.classList.toggle('at-launcher', showLauncher && !tourActive && !flying);
-        launcher.classList.toggle('has-portrait', showLauncher && !tourActive && !isRested && !flying);
-
-        recallPill.classList.toggle('is-visible', !welcomeActive);
-        recallPill.classList.toggle('is-resting', isRested);
-        recallPill.setAttribute('aria-pressed', isRested ? 'true' : 'false');
-        recallPill.textContent = isRested ? 'Wake Sage' : 'Rest Sage';
-        recallPill.setAttribute('aria-label', isRested ? 'Wake Pocket Sage' : 'Rest Pocket Sage');
+        const following = fsmState === STATES.FOLLOWING && (hasPointerMoved || (arcadePointer && flying)) && supportsDesktopHints();
+        const hovering = loungeFlightTimer !== null && !isReducedMotion() && !isRested;
+        setFlight(!huntActive && (following || hovering));
+        const showLauncher = !isDrawerOpen && !welcomeActive && !tourActive;
+        launcher?.classList.toggle('is-visible', showLauncher);
+        syncPortraitDock();
+        if (loungeTourLabel) {
+            const traveling = hovering || (companionChoice && !isRested && supportsDesktopHints());
+            loungeTourLabel.textContent = traveling ? 'Return to lounge' : supportsDesktopHints() ? 'Fly alongside' : 'Lift off';
+        }
 
         getChatPanels().forEach((panel) => {
             const btn = panel.querySelector('.sage-rest-btn');
@@ -1256,26 +1432,18 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                 btn.textContent = isRested ? 'Wake' : 'Rest';
                 btn.setAttribute('aria-label', isRested ? 'Wake Pocket Sage' : 'Rest Pocket Sage');
             }
-            const soundBtn = panel.querySelector('.sage-sound-btn');
-            if (soundBtn) {
-                soundBtn.classList.toggle('is-enabled', isSoundEnabled);
-                soundBtn.setAttribute('aria-pressed', isSoundEnabled ? 'true' : 'false');
-                soundBtn.textContent = isSoundEnabled ? 'SFX' : 'Mute';
-            }
         });
+        audio.renderControls();
     }
 
     function computeDesiredState() {
-        if (isDrawerOpen || (isInlineChatFocused && isHomeInView)) {
+        if (isDrawerOpen) {
             return STATES.DOCKED_CHAT;
         }
         if (isRested) {
             return STATES.RESTING;
         }
-        if (chatActivityPose && (isDrawerOpen || (hasInlineWidget && isHomeInView))) {
-            return STATES.DOCKED_CHAT;
-        }
-        if (welcomeActive && hasInlineWidget) {
+        if (welcomeActive && hasLounge) {
             return STATES.WELCOME;
         }
         if (companionChoice && supportsDesktopHints()) {
@@ -1318,6 +1486,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     function restSage() {
         if (isRested) return;
+        playTone('rest');
         isRested = true;
         isDozing = false;
         writeStorage(SAGE_RESTED_KEY, '1');
@@ -1329,7 +1498,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (isDrawerOpen) {
             closeDrawer({ skipReconcile: true });
         }
-        isInlineChatFocused = false;
         reconcileState('rest');
     }
 
@@ -1353,47 +1521,71 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         const stage = document.createElement('div');
         stage.id = 'sage-welcome-stage';
         stage.setAttribute('role', 'dialog');
-        stage.setAttribute('aria-label', 'Pocket Sage Introduction');
+        stage.setAttribute('aria-modal', 'true');
+        stage.setAttribute('aria-labelledby', 'sage-welcome-title');
         stage.innerHTML = `
-            <div class="sage-mast"><strong>TS.</strong> Thivakar S P &nbsp;/&nbsp; Portfolio</div>
+            <div class="sage-mast"><strong>TS.</strong></div>
             <div class="sage-art">
-                <div class="sage-sun" aria-hidden="true">
-                    <i></i><i></i><b>✦</b><b>✦</b>
+                <div class="sage-entrance-scene" aria-hidden="true">
+                    <div class="sage-landing-anchor">
+                        <div class="sage-welcome-aperture"></div>
+                        <div class="sage-welcome-orbit"></div>
+                        <div class="sage-welcome-portrait">
+                            <img src="sage-pixel.png" alt="" width="1200" height="1298" fetchpriority="high">
+                            <span class="sage-welcome-hand"></span>
+                        </div>
+                        <div class="sage-welcome-sweep"></div>
+                    </div>
                 </div>
             </div>
             <div class="sage-welcome-copy">
-                <div class="sage-hello">${escapeHtml(getTimeOfDayGreeting())}</div>
-                <div class="sage-name">I’m Pocket Sage.</div>
-                <div class="sage-role">I’m Thivakar’s assistant. Ask me about his projects, skills or experience anytime.</div>
-                <button type="button">Enter portfolio <span aria-hidden="true">→</span></button>
+                <h2 class="sage-name" id="sage-welcome-title"><span>Welcome to</span> Thivakar’s portfolio.</h2>
+                <p class="sage-role">I’m Pocket Sage. I’m glad you’re here.</p>
+                <button class="sage-enter" type="button">Enter portfolio <span aria-hidden="true">→</span></button>
             </div>
-            <div class="sage-foot">Click, scroll or press Enter <i></i></div>
         `;
-        const skip = () => { if (welcomeActive) dismissWelcomeStage(false); };
-        stage.addEventListener('click', skip);
+        const skip = (event) => {
+            if (!welcomeActive) return;
+            playTone('welcome');
+            dismissWelcomeStage(false);
+            if (event.type === 'click') loungeTour?.focus({ preventScroll: true });
+        };
+        stage.querySelector('.sage-enter').addEventListener('click', skip);
+        stage.addEventListener('keydown', (event) => {
+            if (event.key === 'Tab') event.preventDefault();
+        });
         stage.addEventListener('wheel', skip, { passive: true, once: true });
         stage.addEventListener('touchmove', skip, { passive: true, once: true });
         document.body.appendChild(stage);
         welcomeStageEl = stage;
-        stage.querySelector('button').focus({ preventScroll: true });
+        document.querySelector('.content-layer')?.setAttribute('inert', '');
+        follower.classList.add('is-welcoming');
+        stage.querySelector('.sage-enter').focus({ preventScroll: true });
     }
 
     function dismissWelcomeStage(fromTransition = false) {
-        clearTimeout(welcomeTimer);
-        welcomeTimer = null;
+        if (welcomeStageEl) {
+            const landing = getWelcomeTarget();
+            posX = landing.x;
+            posY = landing.y;
+            posScale = landing.scale;
+            velX = velY = velScale = 0;
+            applyStageTransform(posX, posY, posScale);
+        }
         welcomeActive = false;
         document.documentElement.classList.remove('sage-intro-pending');
+        document.querySelector('.content-layer')?.removeAttribute('inert');
+        follower.classList.remove('is-welcoming');
 
         if (welcomeStageEl) {
             const el = welcomeStageEl;
             welcomeStageEl = null;
             el.classList.add('is-exiting');
-            setTimeout(() => el.remove(), isReducedMotion() ? 0 : 460);
+            el.setAttribute('inert', '');
+            setTimeout(() => el.remove(), isReducedMotion() ? 0 : 700);
         }
         hideBubble();
-        if (!fromTransition) {
-            reconcileState('welcome-complete');
-        }
+        if (!fromTransition) reconcileState('welcome-complete');
     }
 
     // ── Speech Bubble Helpers ─────────────────────────────────────────────
@@ -1412,11 +1604,21 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         bubble.textContent = '';
     }
 
+    function canShowBubble() {
+        if (isDrawerOpen || isRested || fsmState === STATES.DOCKED_CHAT ||
+            arcadePointer || arcadeInside || arcadeArrival || arcadeReaction) return false;
+        if (lounge && !welcomeActive) {
+            const rect = lounge.getBoundingClientRect();
+            if (rect.top < innerHeight && rect.bottom > 0) return false;
+        }
+        return true;
+    }
+
     function showBubbleText(key, line, durationMs = 0, onClickAction = null) {
-        if (!bubble || !line || isDrawerOpen || isRested) return;
-        if (fsmState === STATES.DOCKED_CHAT) return;
+        if (!bubble || !line || !canShowBubble()) return;
         if (key === sageBubbleCurrent) return;
 
+        clearTimeout(sageBubbleTimer);
         sageBubbleCurrent = key;
         bubbleActionHandler = onClickAction;
         bubble.classList.toggle('is-welcome', key === 'welcome');
@@ -1425,7 +1627,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         bubble.style.visibility = 'hidden';
 
         const display = () => {
-            if (isDrawerOpen || isRested || fsmState === STATES.DOCKED_CHAT) return;
+            if (key !== sageBubbleCurrent || !canShowBubble()) return;
             bubble.textContent = line;
             bubble.style.opacity = '';
             bubble.style.visibility = '';
@@ -1438,11 +1640,11 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         };
 
         if (isReducedMotion()) display();
-        else setTimeout(display, 130);
+        else sageBubbleTimer = setTimeout(display, 130);
     }
 
     function sageBubbleRefresh() {
-        if (!hasInlineWidget || fsmState !== STATES.FOLLOWING || chatActivityPose || isDrawerOpen || isRested || tourActive) return;
+        if (!hasLounge || fsmState !== STATES.FOLLOWING || chatActivityPose || isDrawerOpen || isRested || tourActive) return;
         let bestId = null;
         let bestDist = Infinity;
         const mid = window.innerHeight / 2;
@@ -1498,33 +1700,35 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     }
 
     function toggleSound() {
-        isSoundEnabled = !isSoundEnabled;
-        writeStorage(SAGE_SOUND_KEY, isSoundEnabled ? '1' : '0');
-        updateRestAndLauncherUI();
-        if (isSoundEnabled) playTone('wake');
+        audio.toggle();
     }
 
     // ── Drawer Open / Close & Quick Summon ────────────────────────────────
     let drawerReturnFocus = null;
 
-    function openDrawer() {
+    function openChat() {
         recordActivity(true);
         if (welcomeActive) dismissWelcomeStage(true);
+        if (hasLounge) {
+            chatInput.focus();
+            return;
+        }
         if (isDrawerOpen) return;
+        if (tourActive) stopTour();
+        playTone('open');
         isDrawerOpen = true;
         drawerReturnFocus = document.activeElement;
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
         launcher.setAttribute('aria-expanded', 'true');
         reconcileState('drawer-open');
+        chatInput.focus({ preventScroll: true });
         warmUpHealth();
-
-        const input = drawer.querySelector('.rag-input');
-        if (input) requestAnimationFrame(() => input.focus());
     }
 
     function closeDrawer(opts = {}) {
         if (!isDrawerOpen) return;
+        playTone('close');
         isDrawerOpen = false;
         drawer.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
@@ -1545,22 +1749,13 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     function toggleDrawer() {
         if (isDrawerOpen) closeDrawer();
-        else openDrawer();
+        else openChat();
     }
 
     function quickSummonChat() {
         if (welcomeActive) dismissWelcomeStage(false);
         if (isRested) recallSage();
-        if (hasInlineWidget && isHomeInView && inlineWidget) {
-            const input = inlineWidget.querySelector('.rag-input');
-            if (input) {
-                input.focus();
-                isInlineChatFocused = true;
-                reconcileState('quick-summon');
-            }
-        } else {
-            openDrawer();
-        }
+        openChat();
     }
 
     // ── Backend Health Warm-Up & Cold-Start Handling ──────────────────────
@@ -1579,10 +1774,11 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                 if (state === 'ready') dot.classList.add('is-ready');
                 else if (state === 'warming') dot.classList.add('is-warming');
                 else if (state === 'busy') dot.classList.add('is-busy');
+                else if (state === 'error') dot.classList.add('is-error');
             }
             if (textEl && label) textEl.textContent = label;
         });
-        const launcherDot = launcher.querySelector('.sage-launcher-dot');
+        const launcherDot = launcher?.querySelector('.sage-launcher-dot');
         if (launcherDot) {
             launcherDot.classList.toggle('is-warming', state === 'warming' || state === 'busy');
         }
@@ -1621,7 +1817,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             try {
                 while (Date.now() < maxPollUntil) {
                     const data = await pingHealthOnce();
-                    clearTimeout(slowTimer);
 
                     if (data && data.ready === true) {
                         lastHealthReadyAt = Date.now();
@@ -1653,12 +1848,33 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     // ── Chat Rendering & Sync Across Panels ───────────────────────────────
     let ragMessageTimestamps = [];
+    let chatRateNotice = [];
+    let chatRateNoticeTimer = null;
     let isSending = false;
+    let activeChatRequest = null;
 
-    function isRateLimited() {
+    function clearChatRateNotice() {
+        clearTimeout(chatRateNoticeTimer);
+        chatRateNoticeTimer = null;
+        chatRateNotice.forEach(({ wrap }) => wrap.remove());
+        chatRateNotice = [];
+    }
+
+    function chatRateWait() {
         const now = Date.now();
-        ragMessageTimestamps = ragMessageTimestamps.filter((t) => now - t < RAG_RATE_WINDOW_MS);
-        return ragMessageTimestamps.length >= RAG_RATE_LIMIT;
+        ragMessageTimestamps = ragMessageTimestamps.filter(t => now - t < RAG_RATE_WINDOW_MS);
+        return ragMessageTimestamps.length >= RAG_RATE_LIMIT ? ragMessageTimestamps[0] + RAG_RATE_WINDOW_MS - now : 0;
+    }
+
+    function showChatRateNotice(wait) {
+        const text = `You can ask five questions per minute. Try again in ${Math.ceil(wait / 1000)} seconds.`;
+        if (chatRateNotice.some(({ wrap }) => wrap.isConnected)) {
+            chatRateNotice.forEach(({ bubbleEl }) => bubbleEl.textContent = text);
+        } else {
+            chatRateNotice = appendToAllPanels('ai', text, { isStatus: true });
+        }
+        clearTimeout(chatRateNoticeTimer);
+        chatRateNoticeTimer = setTimeout(clearChatRateNotice, wait);
     }
 
     function formatSourceTopic(raw) {
@@ -1715,7 +1931,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (text) bubbleEl.textContent = text;
 
         appendSourcesFooter(bubbleEl, options.sources);
-
         if (typeof options.onRetry === 'function') {
             const retryRow = document.createElement('div');
             retryRow.className = 'rag-retry-row';
@@ -1724,6 +1939,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             retryBtn.className = 'rag-retry-btn';
             retryBtn.textContent = 'Retry';
             retryBtn.addEventListener('click', () => {
+                if (isSending) return;
                 retryBtn.disabled = true;
                 options.onRetry();
             });
@@ -1739,77 +1955,76 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (container) container.scrollTop = container.scrollHeight;
     }
 
-    function addCompanionOffer(container) {
-        const offer = document.createElement('div');
-        offer.className = 'sage-companion';
-        const prompt = document.createElement('div');
-        const controls = document.createElement('div');
-        offer.append(prompt, controls);
-        container.appendChild(offer);
-        function render() {
-            controls.replaceChildren();
-            prompt.textContent = companionChoice === null
-                ? 'Want me to fly along as you explore?'
-                : companionChoice ? 'I’ll follow your cursor on my broom.' : 'I’ll be here if you need me.';
-            for (const join of [true, false]) {
-                if (join === companionChoice) continue;
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = join ? 'Fly with me' : 'Stay here';
-                button.addEventListener('click', event => {
-                    companionChoice = join;
-                    if (join && supportsDesktopHints()) {
-                        const dock = getDockPoseTarget(homeDock || inlineWidget);
-                        pointerX = event.detail ? event.clientX : dock.x + HALF_STAGE;
-                        pointerY = event.detail ? event.clientY : dock.y + HALF_STAGE;
-                        hasPointerMoved = true;
-                        isInlineChatFocused = false;
-                        chatActivityPose = null;
-                        if (isRested) recallSage();
-                        posX = dock.x;
-                        posY = dock.y;
-                        posScale = dock.scale;
-                        velX = velY = velScale = 0;
-                        const liftOff = {
-                            x: clamp(inlineWidget.getBoundingClientRect().left - 116, 20, innerWidth - 120),
-                            y: Math.max(12, dock.y - 55),
-                            scale: STAGE_SIZE / SPRITE_BASE_SIZE
-                        };
-                        // Keep her feet planted as she stands up at the edge of the chat.
-                        const launchPad = {
-                            x: liftOff.x + 32,
-                            y: Math.max(12, dock.y - 28),
-                            scale: STAGE_SIZE / SPRITE_BASE_SIZE
-                        };
-                        const steps = [['stand', 720], ['lift', 400], ['mount', 360]];
-                        function nextFrame() {
-                            if (steps.length) {
-                                const [pose, duration] = steps.shift();
-                                if (pose === 'stand') sageInstance?.summonBroom(duration);
-                                follower.dataset.launch = pose;
-                                launchTarget = launchPad;
-                                launchTimer = setTimeout(nextFrame, duration);
-                            } else {
-                                delete follower.dataset.launch;
-                                follower.classList.add('flying');
-                                launchTarget = liftOff;
-                                launchTimer = setTimeout(() => {
-                                    launchTarget = null;
-                                    ensureStageLoop();
-                                }, 520);
-                            }
-                            ensureStageLoop();
-                        }
-                        nextFrame();
-                    }
-                    reconcileState('companion-choice');
-                    render();
-                    scrollMessagesToBottom(container);
-                });
-                controls.appendChild(button);
-            }
+    function setCompanion(join, event) {
+        if (join && !supportsDesktopHints()) return;
+        if (join && isDrawerOpen) closeDrawer({ skipReconcile: true });
+        companionChoice = join;
+        writeStorage(SAGE_COMPANION_KEY, join ? 'fly' : 'solo');
+
+        if (join) {
+            pointerX = event?.detail ? event.clientX : posX + HALF_STAGE;
+            pointerY = event?.detail ? event.clientY : posY + HALF_STAGE;
+            hasPointerMoved = true;
+            if (isRested) recallSage();
         }
-        render();
+        reconcileState('companion-choice');
+        if (!join) playTone('dock');
+    }
+
+    function stopLoungeFlight() {
+        if (loungeFlightTimer === null) return;
+        clearTimeout(loungeFlightTimer);
+        loungeFlightTimer = null;
+        reconcileState('lounge-landing');
+    }
+
+    function launchFromLounge() {
+        follower.dataset.takeoff = '';
+        takeoffStarted = performance.now();
+        const pose = sprite.querySelector('.sage-chat-figure')?.dataset.dockFlight;
+        const steps = pose === 'mounted' ? [['mount', 1060]] :
+            pose === 'ready' ? [['lift', 660], ['mount', 400]] :
+                [['stand', 260], ['lift', 400], ['mount', 400]];
+        function advance(index) {
+            const step = steps[index];
+            if (step) {
+                const [pose, duration] = step;
+                follower.dataset.launch = pose;
+                takeoffTimer = setTimeout(() => advance(index + 1), duration);
+                ensureStageLoop();
+                return;
+            }
+            takeoffTimer = null;
+            delete follower.dataset.takeoff;
+            delete follower.dataset.launch;
+            follower.classList.add('flying');
+            syncPortraitDock();
+            playTone('launch');
+            if (tourActive && !tourHud.classList.contains('is-active')) showTourStop(0);
+            ensureStageLoop();
+        }
+        advance(0);
+    }
+
+    function settleAtLounge() {
+        follower.dataset.launch = 'mount';
+        landingTimer = setTimeout(() => {
+            follower.dataset.launch = 'lift';
+            landingTimer = setTimeout(() => {
+                landingTimer = null;
+                delete follower.dataset.launch;
+                syncPortraitDock();
+            }, 255);
+        }, 185);
+    }
+
+    function cancelLoungeLanding() {
+        landingStarted = null;
+        follower.classList.remove('is-landing');
+        if (landingTimer === null) return;
+        clearTimeout(landingTimer);
+        landingTimer = null;
+        delete follower.dataset.launch;
     }
 
     function renderInitialOrStoredMessages() {
@@ -1820,19 +2035,22 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             container.innerHTML = '';
 
             if (history.length === 0) {
-                const greetings = panel === inlineWidget && supportsDesktopHints()
-                    ? DEFAULT_GREETINGS.slice(0, 1) : DEFAULT_GREETINGS;
-                greetings.forEach((msg) => {
+                if (hasLounge) {
+                    const greeting = 'Hi, I’m Sage. Ask me about Thivakar’s projects, skills, or experience.';
+                    container.appendChild(createMessageBubble('ai', greeting).wrap);
+                } else DEFAULT_GREETINGS.forEach((msg) => {
                     const { wrap } = createMessageBubble('ai', msg);
                     container.appendChild(wrap);
                 });
             } else {
                 history.forEach((item) => {
-                    const { wrap } = createMessageBubble(item.role, item.text, { sources: item.sources });
+                    if (item.caseFile === true && item.text === "Here’s the notification fanout case file.") return;
+                    const { wrap } = createMessageBubble(item.role, item.text, {
+                        sources: item.sources
+                    });
                     container.appendChild(wrap);
                 });
             }
-            if (panel === inlineWidget) addCompanionOffer(container);
             scrollMessagesToBottom(container);
         });
     }
@@ -1869,51 +2087,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         return wraps;
     }
 
-    function streamTextToTargets(targets, text, sources, onDone) {
-        if (isReducedMotion() || !text) {
-            targets.forEach(({ container, bubbleEl }) => {
-                bubbleEl.textContent = text;
-                appendSourcesFooter(bubbleEl, sources);
-                scrollMessagesToBottom(container);
-            });
-            if (onDone) onDone();
-            return;
-        }
-
-        const cursors = targets.map(({ bubbleEl }) => {
-            const c = document.createElement('span');
-            c.className = 'typing-cursor';
-            c.setAttribute('aria-hidden', 'true');
-            bubbleEl.textContent = '';
-            bubbleEl.appendChild(c);
-            return c;
-        });
-
-        const words = text.split(' ');
-        let i = 0;
-        const delay = Math.min(48, Math.max(22, 1600 / Math.max(1, words.length)));
-
-        function next() {
-            if (i < words.length) {
-                const token = (i === 0 ? '' : ' ') + words[i];
-                targets.forEach(({ container, bubbleEl }, idx) => {
-                    bubbleEl.insertBefore(document.createTextNode(token), cursors[idx]);
-                    scrollMessagesToBottom(container);
-                });
-                i++;
-                setTimeout(next, delay);
-            } else {
-                targets.forEach(({ container, bubbleEl }, idx) => {
-                    cursors[idx].remove();
-                    appendSourcesFooter(bubbleEl, sources);
-                    scrollMessagesToBottom(container);
-                });
-                if (onDone) onDone();
-            }
-        }
-        next();
-    }
-
     function setSendDisabled(disabled) {
         getChatPanels().forEach((panel) => {
             const btn = panel.querySelector('.rag-send');
@@ -1933,7 +2106,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     }
 
     function navigateToSection(sectionId) {
-        if (!hasInlineWidget) {
+        if (!hasLounge) {
             window.location.href = `/index.html#${sectionId}`;
             return;
         }
@@ -1996,6 +2169,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         }
 
         tourIndex = idx;
+        playTone('guide');
         const stop = TOUR_STOPS[idx];
         const el = document.querySelector(stop.selector);
         if (el) {
@@ -2015,9 +2189,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (nextBtn) nextBtn.textContent = idx === TOUR_STOPS.length - 1 ? 'Finish' : 'Next →';
 
         tourHud.classList.add('is-active');
-        tourWalk = isReducedMotion() ? null : {
-            from: posX, start: performance.now(), duration: idx === 0 ? 1400 : 1900
-        };
         syncChoreographyPose();
         if (idx === 0) nextBtn?.focus({ preventScroll: true });
         ensureStageLoop();
@@ -2025,17 +2196,18 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         tourTimer = setTimeout(() => showTourStop(idx + 1), TOUR_STEP_MS);
     }
 
-    function startTour() {
-        if (!hasInlineWidget) {
+    function startTour(event) {
+        if (!hasLounge) {
             window.location.href = '/index.html?tour=1';
             return;
         }
         if (welcomeActive) dismissWelcomeStage(false);
         if (isRested) recallSage();
         if (isDrawerOpen) closeDrawer({ skipReconcile: true });
+        if (supportsDesktopHints()) setCompanion(true, event);
         tourActive = true;
         reconcileState('tour-start');
-        showTourStop(0);
+        if (takeoffTimer === null) showTourStop(0);
     }
 
     function stopTour(completed = false) {
@@ -2043,7 +2215,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         clearTimeout(tourTimer);
         tourTimer = null;
         tourActive = false;
-        tourWalk = null;
         clearTourHighlight();
         tourHud.classList.remove('is-active');
         if (completed) {
@@ -2073,6 +2244,10 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         } else if (/^(start|run|begin)?\s*(30s|30\s*sec(ond)?|guided)\s+tour$/.test(lower)) {
             reply = 'Starting the 30-second guided tour of the portfolio.';
             action = () => startTour();
+        } else if (/^(hi|hello|hey)[!. ]*$/.test(lower)) {
+            reply = 'Hi! What would you like to know about Thivakar’s work?';
+        } else if (/^is (now|this) (a )?good time to (talk|speak)\??$/.test(lower)) {
+            reply = 'I’m here if you’d like to talk about Thivakar’s work. If you’d like to speak with him directly, send him a note through the contact section.';
         }
 
         if (!reply) return false;
@@ -2087,79 +2262,35 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         return true;
     }
 
-    async function fetchChatWithRetry(message, sessionId, onWarmupNotice) {
-        let lastError = null;
-        const payload = {
-            message,
-            session_id: sessionId
-        };
-        if (activeAudience === 'recruiter' || activeAudience === 'engineer') {
-            payload.audience = activeAudience;
-        }
+    async function fetchChatWithRetry(message, sessionId, signal, onWarmupNotice) {
+        const payload = { message, session_id: sessionId };
+        if (activeAudience) payload.audience = activeAudience;
 
-        for (let attempt = 0; attempt <= MAX_CHAT_RETRIES; attempt++) {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
-            const slowNoticeId = setTimeout(() => {
-                if (onWarmupNotice) onWarmupNotice("Waking up Sage's server...");
-            }, HEALTH_SLOW_THRESHOLD_MS);
+        for (let attempt = 0; ; attempt++) {
+            signal.throwIfAborted();
+            const response = await fetch(`${SAGE_API_URL}/api/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: AbortSignal.any([signal, AbortSignal.timeout(CHAT_TIMEOUT_MS)])
+            });
+            if (response.ok) return response.json();
 
-            try {
-                const res = await fetch(`${SAGE_API_URL}/api/chat`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
-                });
-
-                clearTimeout(timeoutId);
-                clearTimeout(slowNoticeId);
-
-                if (res.status === 503 && attempt < MAX_CHAT_RETRIES) {
-                    const retryAfter = parseFloat(res.headers.get('Retry-After') || '3');
-                    const waitMs = Number.isFinite(retryAfter) ? Math.min(8000, Math.max(1500, retryAfter * 1000)) : 3000;
-                    if (onWarmupNotice) onWarmupNotice("Waking up Sage's server...");
-                    await sleep(waitMs);
-                    continue;
-                }
-
-                if (res.status === 429) {
-                    const errBody = await res.json().catch(() => ({}));
-                    const retryAfter = parseFloat(res.headers.get('Retry-After') || '5');
-                    const err = new Error(errBody.detail || 'Rate limit reached — please wait a few seconds.');
-                    err.status = 429;
-                    err.retryAfter = retryAfter;
-                    throw err;
-                }
-
-                if (!res.ok) {
-                    const errBody = await res.json().catch(() => ({}));
-                    const err = new Error(errBody.detail || `Server responded with ${res.status}`);
-                    err.status = res.status;
-                    throw err;
-                }
-
-                return await res.json();
-            } catch (err) {
-                clearTimeout(timeoutId);
-                clearTimeout(slowNoticeId);
-                lastError = err;
-
-                const isTransient =
-                    err.name === 'AbortError' ||
-                    err instanceof TypeError ||
-                    (err.status && err.status >= 500 && err.status !== 504);
-
-                if (isTransient && attempt < MAX_CHAT_RETRIES) {
-                    if (onWarmupNotice) onWarmupNotice("Waking up Sage's server...");
-                    await sleep(2500);
-                    continue;
-                }
-                throw err;
+            const retryAfter = Number(response.headers.get('Retry-After'));
+            if (response.status === 429 && retryAfter > 0 && retryAfter <= 10 && attempt === 0) {
+                await sleep(retryAfter * 1000);
+                continue;
             }
-        }
+            if (response.status === 503 && retryAfter > 0 && attempt < MAX_CHAT_RETRIES) {
+                onWarmupNotice();
+                await sleep(Math.min(8000, Math.max(1500, retryAfter * 1000)));
+                continue;
+            }
 
-        throw lastError || new Error('Request failed');
+            const error = new Error(`Chat request returned HTTP ${response.status}`);
+            error.status = response.status;
+            throw error;
+        }
     }
 
     function setChatActivity(pose, idleAfterMs = 0) {
@@ -2180,16 +2311,19 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         recordActivity(true);
 
         if (!opts.isRetry && handleAgenticCommand(trimmed)) {
-            return;
-        }
-
-        if (!opts.isRetry && isRateLimited()) {
-            appendToAllPanels('ai', 'Please slow down — you can send up to 5 messages per minute.');
+            opts.onAccepted?.();
             return;
         }
 
         if (!opts.isRetry) {
+            const wait = chatRateWait();
+            if (wait > 0) {
+                showChatRateNotice(wait);
+                return;
+            }
+            clearChatRateNotice();
             ragMessageTimestamps.push(Date.now());
+            opts.onAccepted?.();
             appendToAllPanels('user', trimmed);
             appendHistoryItem('user', trimmed);
         }
@@ -2199,6 +2333,8 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             writeStorage(SAGE_RESTED_KEY, '');
         }
 
+        const request = new AbortController();
+        activeChatRequest = request;
         isSending = true;
         setSendDisabled(true);
         setChatActivity('thinking');
@@ -2208,8 +2344,9 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         let coldStartNoticeShown = false;
 
         try {
-            const data = await fetchChatWithRetry(trimmed, getSessionId(), (statusText) => {
-                updateStatusUI('warming', statusText);
+            const data = await fetchChatWithRetry(trimmed, getSessionId(), request.signal, () => {
+                if (request.signal.aborted) return;
+                updateStatusUI('warming', "Waking up Sage's server…");
                 if (!coldStartNoticeShown) {
                     coldStartNoticeShown = true;
                     thinkingWraps.forEach(({ container, wrap }) => {
@@ -2228,9 +2365,8 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                 }
             });
 
+            if (request.signal.aborted) return;
             thinkingWraps.forEach(({ wrap }) => wrap.remove());
-
-            if (data && data.session_id) setSessionId(data.session_id);
 
             const answer = (data && data.answer) ? String(data.answer) : 'No response received.';
             const sources = data && Array.isArray(data.sources) ? data.sources : [];
@@ -2240,56 +2376,62 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             updateStatusUI('ready', "Your guide to Thivakar's work");
             setChatActivity('speaking');
 
-            const targets = appendToAllPanels('ai', '');
-            streamTextToTargets(targets, answer, sources, () => {
-                driveEmote('confirm', 900);
-                playTone('reply');
-                setChatActivity('listening', 2200);
-                isSending = false;
-                setSendDisabled(false);
-                sageBubbleRefresh();
-            });
+            appendToAllPanels('ai', answer, { sources });
+            driveEmote('confirm', 900);
+            playTone('reply');
+            setChatActivity('listening', 2200);
         } catch (err) {
+            if (request.signal.aborted) return;
             console.warn('Pocket Sage backend error:', err);
             thinkingWraps.forEach(({ wrap }) => wrap.remove());
 
             setChatActivity('error', 2800);
             driveEmote('error', 1100);
-            updateStatusUI('error', 'Server offline — retry below');
+            const busy = err?.status === 429;
+            updateStatusUI('error', busy ? 'Sage is temporarily busy' : 'Server offline — retry below');
 
             const friendlyMsg =
-                err && err.status === 429
-                    ? 'Sage is receiving too many requests right now. Please wait a few seconds and retry.'
+                busy
+                    ? 'Give me a moment, then try again.'
                     : "I couldn't reach Sage's server right now (it may still be waking up).";
 
-            appendToAllPanels('ai', friendlyMsg, {
-                onRetry: () => dispatchChatMessage(trimmed, { isRetry: true })
+            const errorMessages = appendToAllPanels('ai', friendlyMsg, {
+                onRetry: () => {
+                    if (isSending) return;
+                    errorMessages.forEach(({ wrap }) => wrap.remove());
+                    dispatchChatMessage(trimmed, { isRetry: true });
+                }
             });
 
-            isSending = false;
-            setSendDisabled(false);
-            sageBubbleRefresh();
+        } finally {
+            if (activeChatRequest === request) {
+                activeChatRequest = null;
+                isSending = false;
+                setSendDisabled(false);
+                sageBubbleRefresh();
+            }
         }
     }
 
     function sendRagMessage(sourcePanel) {
-        const panel = sourcePanel || (isDrawerOpen ? drawer : inlineWidget || drawer);
-        const input = panel ? panel.querySelector('.rag-input') : document.getElementById('rag-input');
+        const input = sourcePanel ? sourcePanel.querySelector('.rag-input') : chatInput;
         if (!input) return;
         const message = input.value.trim();
         if (!message || isSending) return;
-
-        getChatPanels().forEach((p) => {
-            const inp = p.querySelector('.rag-input');
-            if (inp) inp.value = '';
+        dispatchChatMessage(message, {
+            onAccepted: () => {
+                playTone('send');
+                getChatPanels().forEach((p) => {
+                    const inp = p.querySelector('.rag-input');
+                    if (inp) inp.value = '';
+                });
+            }
         });
-
-        dispatchChatMessage(message);
     }
 
     function fillRagInput(text, sourcePanel) {
-        const panel = sourcePanel || (isDrawerOpen ? drawer : inlineWidget || drawer);
-        const input = panel ? panel.querySelector('.rag-input') : document.getElementById('rag-input');
+        const panel = sourcePanel || chatPanel;
+        const input = panel.querySelector('.rag-input');
         if (!input) {
             dispatchChatMessage(text);
             return;
@@ -2303,12 +2445,19 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     function handleRagInput(event) {
         if (event && event.key === 'Enter' && !event.isComposing) {
             event.preventDefault();
-            const panel = event.target && event.target.closest ? event.target.closest('.rag-widget, .sage-drawer') : null;
+            const panel = event.target?.closest?.('.rag-widget, .sage-drawer, .sage-lounge');
             sendRagMessage(panel);
         }
     }
 
     async function clearConversation() {
+        clearChatRateNotice();
+        activeChatRequest?.abort();
+        activeChatRequest = null;
+        isSending = false;
+        setSendDisabled(false);
+        setChatActivity(null);
+        updateStatusUI('idle', "Your guide to Thivakar's work");
         const oldSession = getSessionId();
         writeStorage(SAGE_HISTORY_KEY, '');
         setSessionId(generateUuid());
@@ -2333,7 +2482,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         toggleRest: toggleRestSage
     };
     window.PocketSage = {
-        open: openDrawer,
+        open: openChat,
         close: closeDrawer,
         toggle: toggleDrawer,
         clear: clearConversation,
@@ -2347,7 +2496,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         getAccent: () => activeAccentHex,
         isAccentUnlocked: () => accentUnlocked,
         toggleSound,
-        isSoundEnabled: () => isSoundEnabled,
+        isSoundEnabled: () => audio.isEnabled(),
         startTour,
         stopTour,
         openHuntBriefing,
@@ -2414,15 +2563,22 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (isDrawerOpen) closeDrawer({ skipReconcile: true });
         frame.scrollIntoView({ behavior: isReducedMotion() ? "auto" : "smooth", block: "start" });
         if (showRanks) {
-            const focusRanks = () => frame.contentDocument?.getElementById("handle")?.focus({ preventScroll: true });
-            if (frame.contentDocument?.getElementById("handle")) focusRanks();
-            else frame.addEventListener("load", focusRanks, { once: true });
+            const focusRanks = () => {
+                const handle = frame.contentDocument?.getElementById('handle');
+                handle?.focus({ preventScroll: true });
+                return Boolean(handle);
+            };
+            if (!focusRanks()) frame.addEventListener('load', focusRanks, { once: true });
         }
         return true;
     }
 
     function openHuntBriefing() {
         if (openEmbeddedChase()) return;
+        if (!hasHuntArena) {
+            window.location.href = '/arcade.html#play';
+            return;
+        }
         if (welcomeActive) dismissWelcomeStage(false);
         if (tourActive) stopTour(false);
         if (isRested) recallSage();
@@ -2789,6 +2945,10 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     async function openLeaderboard(roundResult) {
         if (!roundResult && openEmbeddedChase(true)) return;
+        if (!hasHuntArena) {
+            window.location.href = '/arcade.html#leaderboard';
+            return;
+        }
         closeHuntBriefing();
         isLeaderboardOpen = true;
         pendingRoundScore = roundResult && roundResult.nodes >= 1 ? roundResult : null;
@@ -2917,10 +3077,10 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     function wirePanelEvents(panel) {
         if (!panel) return;
         const input = panel.querySelector('.rag-input');
+        const form = input?.form;
         const sendBtn = panel.querySelector('.rag-send');
         const clearBtn = panel.querySelector('.rag-clear-btn');
         const restBtn = panel.querySelector('.sage-rest-btn');
-        const soundBtn = panel.querySelector('.sage-sound-btn');
         const closeBtn = panel.querySelector('.sage-drawer-close');
 
         panel.addEventListener('pointerenter', () => warmUpHealth(), { once: true });
@@ -2928,11 +3088,12 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (input) {
             input.addEventListener('focus', () => {
                 recordActivity(true);
-                warmUpHealth();
-                if (panel === inlineWidget) {
-                    isInlineChatFocused = true;
-                    reconcileState('inline-focus');
+                if (hasLounge) {
+                    if (tourActive) stopTour();
+                    stopLoungeFlight();
+                    if (companionChoice) setCompanion(false);
                 }
+                warmUpHealth();
             });
             input.addEventListener('input', () => {
                 recordActivity(true);
@@ -2940,30 +3101,14 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                     setChatActivity('listening', 1400);
                 }
             });
-            input.addEventListener('blur', () => {
-                if (panel === inlineWidget) {
-                    setTimeout(() => {
-                        if (document.activeElement !== input) {
-                            isInlineChatFocused = false;
-                            reconcileState('inline-blur');
-                        }
-                    }, 120);
-                }
-            });
-            input.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.isComposing) {
-                    e.preventDefault();
-                    sendRagMessage(panel);
-                }
-            });
+            if (!form) input.addEventListener('keydown', handleRagInput);
         }
 
-        if (sendBtn) {
-            sendBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                sendRagMessage(panel);
-            });
-        }
+        (form || sendBtn)?.addEventListener(form ? 'submit' : 'click', (e) => {
+            e.preventDefault();
+            if (form && document.activeElement !== input) input.focus({ preventScroll: true });
+            sendRagMessage(panel);
+        });
 
         if (clearBtn) {
             clearBtn.addEventListener('click', (e) => {
@@ -2976,13 +3121,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             restBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 toggleRestSage();
-            });
-        }
-
-        if (soundBtn) {
-            soundBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                toggleSound();
             });
         }
 
@@ -3034,18 +3172,27 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         if (sendBtn && sendBtn.hasAttribute('onclick')) sendBtn.removeAttribute('onclick');
     }
 
-    wirePanelEvents(inlineWidget);
-    wirePanelEvents(drawer);
+    loungeTour?.addEventListener('click', (event) => {
+        if (tourActive) stopTour();
+        if (supportsDesktopHints()) {
+            setCompanion(!companionChoice || isRested, event);
+            return;
+        }
+        if (isReducedMotion()) return;
+        if (loungeFlightTimer !== null) {
+            stopLoungeFlight();
+            return;
+        }
+        if (isRested) recallSage();
+        loungeFlightTimer = setTimeout(stopLoungeFlight, 3100);
+        reconcileState('lounge-hover');
+    });
+    wirePanelEvents(chatPanel);
 
-    launcher.addEventListener('pointerenter', () => warmUpHealth());
-    launcher.addEventListener('click', (e) => {
+    launcher?.addEventListener('pointerenter', () => warmUpHealth());
+    launcher?.addEventListener('click', (e) => {
         e.preventDefault();
         toggleDrawer();
-    });
-
-    recallPill.addEventListener('click', (e) => {
-        e.preventDefault();
-        toggleRestSage();
     });
 
     const tourNextBtn = tourHud.querySelector('.sage-tour-next');
@@ -3099,7 +3246,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
     // 404 Rescue buttons
     const rescueAskBtn = document.getElementById('sage-404-ask-btn');
-    if (rescueAskBtn) rescueAskBtn.addEventListener('click', () => openDrawer());
+    if (rescueAskBtn) rescueAskBtn.addEventListener('click', openChat);
     const rescuePlayBtn = document.getElementById('sage-404-play-btn');
     if (rescuePlayBtn) rescuePlayBtn.addEventListener('click', () => openHuntBriefing());
 
@@ -3112,13 +3259,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             fn();
             return;
         }
-        if (hasInlineWidget && isHomeInView) {
-            const input = inlineWidget && inlineWidget.querySelector('.rag-input');
-            if (input) input.focus();
-            hideBubble();
-        } else {
-            openDrawer();
-        }
+        openChat();
     });
     bubble.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -3128,16 +3269,36 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     });
 
     // Global keyboard shortcuts: Escape, /, Ctrl+K, Alt+S, Shift+R
+    if (loungeOptions) {
+        document.addEventListener('click', (event) => {
+            if (!loungeOptions.open) return;
+            const inside = loungeOptions.contains(event.target);
+            if (inside && event.target.closest('.sage-lounge-menu button')) {
+                loungeOptions.querySelector('summary').focus();
+            } else if (inside) {
+                return;
+            }
+            loungeOptions.open = false;
+        });
+    }
     document.addEventListener('keydown', (e) => {
         recordActivity(true);
 
         if (welcomeActive && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
+            if (e.key !== 'Escape' && e.target?.closest('#sage-welcome-stage button')) return;
             e.preventDefault();
+            playTone('welcome');
             dismissWelcomeStage(false);
             return;
         }
 
         if (e.key === 'Escape') {
+            if (loungeOptions?.open) {
+                e.preventDefault();
+                loungeOptions.open = false;
+                loungeOptions.querySelector('summary').focus();
+                return;
+            }
             const lightbox = document.getElementById('certLightboxModal');
             if (lightbox && lightbox.classList.contains('is-open')) return;
             if (isLeaderboardOpen) {
@@ -3221,7 +3382,7 @@ import PixelSage from './pixel-sage.js?v=portrait2';
             lingerTimer = setTimeout(() => {
                 if (hoveredDossierCard === card && !isDrawerOpen && !isRested && !tourActive && !huntActive) {
                     showBubbleText('linger-project-' + title, 'Want the 10-second summary?', 5500, () => {
-                        if (!isDrawerOpen && !(hasInlineWidget && isHomeInView)) openDrawer();
+                        if (!isDrawerOpen) openChat();
                         fillRagInput(`Give me a 10-second summary of ${title}.`);
                     });
                 }
@@ -3268,44 +3429,9 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         }
     }, 6000);
 
-    // ── Hero Hysteresis Observer, Section Prompts & Scroll Listeners ──────
-    function checkHomeInViewWithHysteresis() {
-        if (!inlineWidget) {
-            isHomeInView = false;
-            return;
-        }
-        const anchorRect = (homeDock || inlineWidget).getBoundingClientRect();
-        const widgetRect = inlineWidget.getBoundingClientRect();
-        const vh = window.innerHeight || 800;
-
-        if (isHomeInView) {
-            if (anchorRect.top < 8 || anchorRect.bottom > vh + 24 || widgetRect.bottom < 80) {
-                isHomeInView = false;
-                if (isInlineChatFocused) {
-                    isInlineChatFocused = false;
-                    if (inlineWidget && document.activeElement && inlineWidget.contains(document.activeElement)) {
-                        document.activeElement.blur();
-                    }
-                }
-                reconcileState('scroll-past-hero');
-            }
-        } else if (anchorRect.top >= 44 && anchorRect.bottom <= vh - 36) {
-            isHomeInView = true;
-            reconcileState('scroll-to-hero');
-        }
-    }
-
-    if (hasInlineWidget && inlineWidget && typeof IntersectionObserver !== 'undefined') {
-        const heroObserver = new IntersectionObserver(
-            () => checkHomeInViewWithHysteresis(),
-            { threshold: [0, 0.25, 0.5, 0.75, 1] }
-        );
-        heroObserver.observe(homeDock || inlineWidget);
-        heroObserver.observe(inlineWidget);
-    }
-
+    // ── Section Prompts & Scroll Listeners ──────
     let contactLingerTimer = null;
-    if (hasInlineWidget && typeof IntersectionObserver !== 'undefined') {
+    if (hasLounge && typeof IntersectionObserver !== 'undefined') {
         const sectionObserver = new IntersectionObserver(
             (entries) => {
                 let best = null;
@@ -3324,13 +3450,18 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                     if (secId === 'contact' && !isDrawerOpen && !isRested && !tourActive && !huntActive) {
                         contactLingerTimer = setTimeout(() => {
                             if (activeSection === 'contact' && !isDrawerOpen && !isRested && !tourActive && !huntActive) {
-                                showBubbleText('linger-contact', 'Copy email? (hello.thivakar@gmail.com)', 5500, () => {
-                                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                                        navigator.clipboard.writeText('hello.thivakar@gmail.com').catch(() => {});
+                                const emailLink = document.getElementById('portfolio-email');
+                                if (!emailLink) return;
+                                const email = emailLink.href.slice('mailto:'.length);
+                                showBubbleText('linger-contact', `Copy ${email}?`, 5500, async () => {
+                                    try {
+                                        await navigator.clipboard.writeText(email);
+                                        driveEmote('celebrate', 1100);
+                                        playTone('celebrate');
+                                        showBubbleText('copied-email', `Copied ${email}`, 2500);
+                                    } catch {
+                                        showBubbleText('email', email, 4000, () => emailLink.click());
                                     }
-                                    driveEmote('celebrate', 1100);
-                                    playTone('celebrate');
-                                    showBubbleText('copied-email', 'Copied hello.thivakar@gmail.com!', 2500);
                                 });
                             }
                         }, LINGER_DELAY_MS);
@@ -3374,14 +3505,11 @@ import PixelSage from './pixel-sage.js?v=portrait2';
 
             if (welcomeActive) {
                 dismissWelcomeStage(false);
-            } else {
-                checkHomeInViewWithHysteresis();
             }
             if (!scrollSyncPending) {
                 scrollSyncPending = true;
                 requestAnimationFrame(() => {
                     scrollSyncPending = false;
-                    checkHomeInViewWithHysteresis();
                     if (huntActive && !huntPaused) updateHuntCompass();
                     ensureStageLoop();
                 });
@@ -3401,7 +3529,13 @@ import PixelSage from './pixel-sage.js?v=portrait2';
     });
 
     if (typeof reduceMotionQuery.addEventListener === 'function') {
-        reduceMotionQuery.addEventListener('change', () => reconcileState('reduced-motion'));
+        reduceMotionQuery.addEventListener('change', () => {
+            if (isReducedMotion()) {
+                cancelLoungeLanding();
+                stopLoungeFlight();
+            }
+            reconcileState('reduced-motion');
+        });
     }
     if (typeof coarsePointerQuery.addEventListener === 'function') {
         coarsePointerQuery.addEventListener('change', () => reconcileState('pointer-change'));
@@ -3412,14 +3546,6 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         initInvertedCursor();
         renderInitialOrStoredMessages();
 
-        if (hasInlineWidget && inlineWidget) {
-            const r = (homeDock || inlineWidget).getBoundingClientRect();
-            const vh = window.innerHeight || 800;
-            isHomeInView = r.top >= 8 && r.bottom <= vh - 20;
-        } else {
-            isHomeInView = false;
-        }
-
         let wantTourOnBoot = false;
         try {
             wantTourOnBoot = new URLSearchParams(window.location.search).get('tour') === '1';
@@ -3428,15 +3554,14 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         }
 
         const wasAlreadyWelcomed = readStorage(SAGE_WELCOMED_KEY, '') === '1';
-        const hasChromaticHash = window.location.hash === '#chromatic-hunt';
         const showStage1 =
-            hasInlineWidget &&
-            (isHomeInView || (window.scrollY === 0 && !window.location.hash)) &&
+            hasLounge &&
+            !window.location.hash &&
+            window.scrollY === 0 &&
             !isRested &&
             !wasAlreadyWelcomed &&
             !isReducedMotion() &&
-            !wantTourOnBoot &&
-            !hasChromaticHash;
+            !wantTourOnBoot;
 
         if (showStage1) {
             welcomeActive = true;
@@ -3462,13 +3587,16 @@ import PixelSage from './pixel-sage.js?v=portrait2';
                 theme: 'auto',
                 accentColor: activeAccentHex,
                 scale: 1,
+                dockPose: hasLounge ? getSageChatPose() : null,
                 respectReducedMotion: true
             });
         }
 
-        if (inlineWidget) {
-            inlineWidget.addEventListener('animationend', () => ensureStageLoop());
-            setTimeout(() => ensureStageLoop(), 900);
+        lounge?.addEventListener('animationend', () => ensureStageLoop());
+        if (lounge && typeof IntersectionObserver !== 'undefined') {
+            new IntersectionObserver(([entry]) => {
+                if (entry.isIntersecting && !welcomeActive) hideBubble();
+            }).observe(lounge);
         }
         if (drawer) {
             drawer.addEventListener('transitionend', () => ensureStageLoop());
@@ -3486,22 +3614,18 @@ import PixelSage from './pixel-sage.js?v=portrait2';
         updateRestAndLauncherUI();
         ensureStageLoop();
 
-        if (welcomeActive) {
-            const startCountdown = () => {
-                if (welcomeCountdownStarted || !welcomeActive) return;
-                welcomeCountdownStarted = true;
-                welcomeStageEl?.style.setProperty('--welcome-time', WELCOME_DURATION_MS + 'ms');
-                welcomeStageEl?.classList.add('is-counting');
-                welcomeTimer = setTimeout(() => dismissWelcomeStage(false), WELCOME_DURATION_MS);
-            };
-            startCountdown();
-        } else {
-            if (hasInlineWidget && wasAlreadyWelcomed && !isRested && !isReducedMotion()) {
+        if (!welcomeActive) {
+            if (hasLounge && !wasAlreadyWelcomed && isReducedMotion() && !wantTourOnBoot && !window.location.hash) {
+                writeStorage(SAGE_WELCOMED_KEY, '1');
+            }
+            if (hasLounge && wasAlreadyWelcomed && !isRested && !isReducedMotion()) {
                 driveEmote('wave', 950);
             }
-            if (wantTourOnBoot && hasInlineWidget) {
+            if (wantTourOnBoot && hasLounge) {
                 setTimeout(() => startTour(), 350);
-            } else if (!hasInlineWidget && !isRested) {
+            } else if (hasLounge && window.location.hash === '#rag-input') {
+                quickSummonChat();
+            } else if (!hasLounge && !isRested) {
                 const subpageLine =
                     pageKind === '404'
                         ? 'Lost route? Try Back to Home or ask me!'

@@ -83,7 +83,7 @@ const sageSpriteTurntable=(()=>{
         const position=((Math.PI/2-yaw)/(Math.PI*2)*8%8+8)%8,index=Math.floor(position),mix=position-index;
         // Two-dimensional interpolation across heading and forward-lean amount uses the
         // motion-compensated hover-to-flight poses at every angle, including the original side sprites.
-        if(leanReady()&&tween.complete&&tween.naturalWidth===1440){drawLean(target,position,flightBlend);target.globalAlpha=1;target.globalCompositeOperation='source-over';return;}
+        if(leanReady()&&tween.complete&&tween.naturalWidth===1440&&tween.naturalHeight===960){drawLean(target,position,flightBlend);target.globalAlpha=1;target.globalCompositeOperation='source-over';return;}
         const first=viewFrame(index),second=viewFrame((index+1)%8);
         const sideDistance=Math.min(Math.abs(position),Math.abs(position-4),Math.abs(position-8));
         const ready=sheet.complete&&sheet.naturalWidth>0;

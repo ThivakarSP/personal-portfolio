@@ -3,6 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thivakar S P — System Architect &amp; Backend Engineer</title>
     <meta name="description"
@@ -16,15 +18,15 @@
     <meta property="og:title" content="Thivakar S P — System Architect &amp; Backend Engineer">
     <meta property="og:description"
         content="Explore Thivakar's projects, certifications, and AI-powered portfolio assistant.">
-    <meta property="og:url" content="https://thivakar.dev">
-    <meta property="og:image" content="https://thivakar.dev/og-preview.jpg">
+    <meta property="og:url" content="https://thivakar.me">
+    <meta property="og:image" content="https://thivakar.me/og-preview.jpg">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Thivakar S P — System Architect &amp; Backend Engineer">
     <meta name="twitter:description"
         content="Explore Thivakar's projects, certifications, and AI-powered portfolio assistant.">
-    <meta name="twitter:image" content="https://thivakar.dev/og-preview.jpg">
+    <meta name="twitter:image" content="https://thivakar.me/og-preview.jpg">
 
     <!-- Fonts: async load to avoid render blocking -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,12 +47,13 @@
     </noscript>
 
 
-    <link rel="stylesheet" href="/pocket-sage.css?v=spellbook1">
+    <link rel="stylesheet" href="/pocket-sage.css?v=single-sage">
+    <link rel="stylesheet" href="/sage-chat-poses.css?v=21">
     <script>
         (function () {
             try {
                 var r = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                if (!r && !sessionStorage.getItem('pocketSageWelcomed') && sessionStorage.getItem('pocketSageRested') !== '1') {
+                if (!r && !location.hash && new URLSearchParams(location.search).get('tour') !== '1' && !sessionStorage.getItem('pocketSageWelcomedV5') && sessionStorage.getItem('pocketSageRested') !== '1') {
                     document.documentElement.classList.add('sage-intro-pending');
                 }
             } catch (_) {}
@@ -197,10 +200,6 @@
             outline-offset: 2px !important;
         }
 
-        .form-group input:focus,
-        .form-group textarea:focus {
-            outline: none !important;
-        }
 
         /* Pocket Sage Chat Links */
         .rag-message a,
@@ -289,7 +288,7 @@
         }
 
         .brand-link {
-            color: #ffffff;
+            color: var(--text-main);
             text-decoration: none;
             display: flex;
             align-items: center;
@@ -316,7 +315,7 @@
         }
 
         .brand-intro .highlight {
-            color: #ffffff;
+            color: var(--text-main);
             font-family: 'Outfit', sans-serif;
             font-size: 2.2rem;
             font-weight: 800;
@@ -513,23 +512,43 @@
             color: #000000;
         }
 
+        main > section[id] { scroll-margin-top: 5rem; }
+        main > section h2 { text-wrap: balance; }
+        .motion-toggle {
+            margin: 0 0 1rem;
+            padding: .5rem .75rem;
+            border: 1px solid currentColor;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--text-main);
+            font: inherit;
+            cursor: pointer;
+        }
+        .motion-paused .marquee-track,
+        .motion-paused .orbit-track,
+        .motion-paused .skill-node { animation-play-state: paused !important; }
+        .testimonial-copy { display: contents; }
+        @media (prefers-reduced-motion: reduce) {
+            .motion-toggle { display: none; }
+            .testimonial-copy { display: none; }
+        }
+
         /* Hero Section */
         .hero {
-            margin: 2vh auto 0 auto;
-            max-width: 1200px;
+            margin: clamp(2rem, 5vw, 4.5rem) auto 0;
+            max-width: 1280px;
+            width: 100%;
             display: flex;
             flex-direction: column;
             gap: 1rem;
-            min-height: 82vh;
             position: relative;
-            padding-bottom: 2rem;
+            padding-bottom: clamp(2rem, 5vw, 4.5rem);
         }
 
         .hero-top {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            margin-top: 2vh;
             gap: 2rem;
             flex-grow: 1;
         }
@@ -556,9 +575,9 @@
 
         .hero-text-content {
             display: grid;
-            grid-template-columns: 1.2fr 1fr;
-            gap: 4rem;
-            align-items: stretch;
+            grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+            gap: clamp(2rem, 5vw, 5.5rem);
+            align-items: start;
             width: 100%;
             height: 100%;
         }
@@ -573,7 +592,6 @@
         }
 
         .hero-left {
-            min-height: 400px;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
@@ -581,7 +599,7 @@
             width: 100%;
         }
 
-        .hero-left h2 {
+        .hero-eyebrow {
             font-size: 2rem;
             font-weight: 600;
             margin: 0 0 1rem 0;
@@ -645,7 +663,7 @@
             margin: 0;
             font-weight: 600;
             font-size: 1.1rem;
-            color: #ffffff;
+            color: var(--text-main);
             letter-spacing: -0.3px;
         }
 
@@ -1423,7 +1441,7 @@
             border: none;
             border-bottom: 2px solid rgba(0, 0, 0, 0.15);
             padding: 1rem 0;
-            color: #ffffff;
+            color: var(--text-main);
             font-weight: 500;
             font-family: inherit;
             font-size: 1.8rem;
@@ -1434,7 +1452,7 @@
 
         .form-group input::placeholder,
         .form-group textarea::placeholder {
-            color: rgba(0, 0, 0, 0.3);
+            color: #666;
             font-weight: 400;
         }
 
@@ -1451,8 +1469,8 @@
         }
 
         .form-group select option {
-            background: rgba(0, 0, 0, 0.3);
-            color: #ffffff;
+            background: var(--bg);
+            color: var(--text-main);
         }
 
         .form-submit {
@@ -1653,7 +1671,7 @@
             font-size: 1.4rem;
             font-weight: 700;
             margin: 0 0 0.8rem 0;
-            color: #ffffff;
+            color: var(--text-main);
             letter-spacing: -0.5px;
         }
 
@@ -1742,7 +1760,7 @@
             bottom: -25px;
             font-size: 0.8rem;
             font-weight: 600;
-            color: #ffffff;
+            color: var(--text-main);
             white-space: nowrap;
             opacity: 0;
             transform: translateY(-5px);
@@ -2019,7 +2037,7 @@
             align-self: flex-end;
             font-size: 15vw;
             font-weight: 800;
-            color: #ffffff;
+            color: var(--text-main);
             margin: 0 4vw 0 0;
             line-height: 0.9;
             letter-spacing: -5px;
@@ -2036,7 +2054,7 @@
             display: inline-block;
             width: 8px;
             height: 8px;
-            background-color: #ffffff;
+            background-color: currentColor;
             border-radius: 50%;
             box-shadow: none;
             animation: pulse-glow 2s infinite;
@@ -2380,6 +2398,7 @@
         /* Dark Mode Styles */
         body.dark-mode {
             background-color: #000000 !important;
+            --bg: #000000;
             --text-main: #ffffff;
             --text-dim: #ffffff;
             --text-muted: #ffffff;
@@ -2450,7 +2469,7 @@
 
         body.dark-mode .form-group input::placeholder,
         body.dark-mode .form-group textarea::placeholder {
-            color: rgba(255, 255, 255, 0.4);
+            color: #aaa;
         }
 
         .proof-metrics {
@@ -2829,6 +2848,8 @@
             max-width: 100%;
         }
 
+        .contact-error { font-size: .9rem; color: var(--text-main); }
+
         .form-status {
             min-height: 1.5rem;
             margin: 1rem 0 0;
@@ -2975,7 +2996,7 @@
                             </path>
                         </svg>
                     </a>
-                    <a href="mailto:contact@thivakar.com" class="social-icon" aria-label="Gmail" data-tooltip="Gmail"
+                    <a href="mailto:contact@thivakar.com" id="portfolio-email" class="social-icon" aria-label="Email Thivakar" data-tooltip="Email"
                         style="padding: 0.5rem;">
                         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                             <path
@@ -2983,15 +3004,15 @@
                         </svg>
                     </a>
                 </div>
-                <button id="theme-toggle" class="social-icon" data-tooltip="Toggle Mode"
+                <button id="theme-toggle" aria-pressed="false" class="social-icon" data-tooltip="Toggle Mode"
                     style="background: transparent; border: none; cursor: pointer; padding: 0.5rem; display: flex; align-items: center; justify-content: center; color: rgba(0,0,0,0.6);"
                     aria-label="Toggle Dark Mode">
-                    <svg id="theme-icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    <svg aria-hidden="true" id="theme-icon-moon" width="24" height="24" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                         style="display: block; pointer-events: none;">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                     </svg>
-                    <svg id="theme-icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    <svg aria-hidden="true" id="theme-icon-sun" width="24" height="24" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                         style="display: none; pointer-events: none;">
                         <circle cx="12" cy="12" r="5"></circle>
@@ -3017,22 +3038,22 @@
             <div class="hero-top">
                 <div class="hero-text-content">
                     <div class="hero-left">
-                        <h2 class="fade-in-up">Hey, I'm a</h2>
+                        <p class="hero-eyebrow fade-in-up">Hey, I'm a</p>
                         <h1 id="dynamic-role" class="fade-in-up delay-100" style="transition: opacity 0.5s ease;">Cloud
                             &amp; Backend<br>Engineer</h1>
                         <div class="indicator-wrap fade-in-up delay-200"
                             style="margin-top: 1.5rem; margin-bottom: 1.5rem; align-items: center;" role="group"
-                            aria-label="Profile Carousel Navigation">
-                            <button class="indicator-pill" onclick="selectSlide(0)" aria-label="Go to slide 1">
+                            aria-label="Profile highlights">
+                            <button class="indicator-pill" type="button" aria-label="Go to slide 1">
                                 <div class="fill"></div>
                             </button>
-                            <button class="indicator-pill" onclick="selectSlide(1)" aria-label="Go to slide 2">
+                            <button class="indicator-pill" type="button" aria-label="Go to slide 2">
                                 <div class="fill"></div>
                             </button>
-                            <button class="indicator-pill" onclick="selectSlide(2)" aria-label="Go to slide 3">
+                            <button class="indicator-pill" type="button" aria-label="Go to slide 3">
                                 <div class="fill"></div>
                             </button>
-                            <button class="indicator-pill" onclick="selectSlide(3)" aria-label="Go to slide 4">
+                            <button class="indicator-pill" type="button" aria-label="Go to slide 4">
                                 <div class="fill"></div>
                             </button>
                         </div>
@@ -3054,57 +3075,40 @@
                         <div class="hero-cta-group fade-in-up delay-400">
                             <a href="#projects" class="btn-ghost" style="margin-left: 0;">See My Work</a>
                             <a href="SDE_Resume.pdf" class="btn-cta" download>Download Resume <span
-                                    class="icon">↓</span></a>
+                                    class="icon" aria-hidden="true">↓</span></a>
                         </div>
                     </div>
 
                     <div class="hero-right">
-                        <div class="rag-widget fade-in-up delay-300">
-                            <div class="ambient-glow"></div>
-                            <div class="rag-header">
-                                <div class="rag-header-left">
-                                    <div class="sage-dock-slot" id="home-dock" aria-hidden="true">
-                                        <div class="sage-spellbook">
-                                            <span class="sage-spellbook-page"></span>
-                                            <span class="sage-spellbook-page"></span>
-                                            <span class="sage-spellbook-sparks"></span>
+                        <section class="sage-lounge fade-in-up delay-300" id="sage-lounge" aria-labelledby="sage-lounge-title">
+                            <div class="sage-lounge-heading">
+                                <h2 id="sage-lounge-title" class="sage-lounge-name">Pocket Sage</h2>
+                                <div class="sage-chat-tools">
+                                    <button type="button" class="sage-lounge-tour"><span class="sage-lounge-tour-label">Fly alongside</span><span aria-hidden="true">↗</span></button>
+                                    <details class="sage-lounge-options">
+                                        <summary aria-label="Sage settings" title="Sage settings">···</summary>
+                                        <div class="sage-lounge-menu">
+                                            <button type="button" data-sage-sound-toggle>Sound</button>
+                                            <button type="button" class="sage-rest-btn" aria-pressed="false">Rest</button>
+                                            <button type="button" class="rag-clear-btn">Clear conversation</button>
+                                            <a href="sage-chat-poses.html">Choose Sage’s pose</a>
                                         </div>
+                                    </details>
+                                </div>
+                            </div>
+                            <div class="sage-chat-room">
+                                <div class="rag-messages sage-lounge-messages" role="log" aria-label="Conversation with Pocket Sage" tabindex="0"></div>
+                                <div class="sage-chat-footer">
+                                    <form class="sage-lounge-composer rag-input-area">
+                                        <input type="text" id="rag-input" name="question" class="rag-input" placeholder="Ask Sage…" aria-label="Ask Pocket Sage a question" maxlength="500" enterkeyhint="send" autocomplete="off" required>
+                                        <button type="submit" class="rag-send" aria-label="Send question">↑</button>
+                                    </form>
+                                    <div class="sage-lounge-scene" data-scene="parked" aria-hidden="true">
+                                        <div class="sage-dock-slot" id="home-dock"></div>
                                     </div>
-                                    <div class="rag-header-text">
-                                        <span class="rag-header-title">Pocket Sage</span>
-                                        <span class="rag-header-subtitle">
-                                            <span class="rag-status-dot" aria-hidden="true"></span>
-                                            <span class="rag-status-label">Your guide to Thivakar's work</span>
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="rag-header-actions">
-                                    <button type="button" class="rag-header-btn sage-rest-btn" aria-label="Rest Pocket Sage" aria-pressed="false" title="Rest or wake Sage (Alt+S)">Rest</button>
-                                    <button type="button" class="rag-header-btn rag-clear-btn" aria-label="Clear conversation">Clear</button>
                                 </div>
                             </div>
-                            <div class="rag-messages" id="rag-messages" role="log" aria-live="polite"
-                                aria-label="Chat messages">
-                                <div class="rag-message-wrap">
-                                    <div class="rag-message ai">Hey, I'm Pocket Sage &mdash; ask me anything about
-                                        Thivakar's experience, projects, or skills.</div>
-                                </div>
-                                <div class="rag-message-wrap">
-                                    <div class="rag-message ai">He specialises in scalable backend systems, cloud
-                                        infrastructure, and AI integrations. Where would you like to start?</div>
-                                </div>
-                            </div>
-                            <div class="rag-suggestions" role="group" aria-label="Suggested questions">
-                                <div class="rag-suggestions-label">Try asking:</div>
-                                <button type="button" class="rag-chip" data-sage-chip="Experience with SQL?">Experience with SQL?</button>
-                                <button type="button" class="rag-chip" data-sage-chip="Show me a project">Show me a project</button>
-                            </div>
-                            <div class="rag-input-area">
-                                <input type="text" id="rag-input" class="rag-input" placeholder="Ask Pocket Sage..."
-                                    maxlength="500" aria-label="Ask a question">
-                                <button type="button" class="rag-send" aria-label="Send message">Send</button>
-                            </div>
-                        </div>
+                        </section>
                     </div>
                 </div>
             </div>
@@ -3555,6 +3559,7 @@
             <div class="tech-orbital-grid">
 
                 <!-- BOX 1: Languages -->
+            <button type="button" class="motion-toggle" data-motion-toggle="tech" data-motion-label="skill animations">Pause skill animations</button>
                 <div class="orbital-box">
                     <div class="viewfinder-frame">
                         <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
@@ -3896,7 +3901,7 @@
                             <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer"
                                 class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
                                 Spec ↗</a>
-                            <a href="#" class="btn-action btn-action-ghost">Architecture Flow ↗</a>
+                            <a href="project-detail.html#architecture" class="btn-action btn-action-ghost">Architecture Flow ↗</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
@@ -4051,7 +4056,6 @@
                             <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer"
                                 class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
                                 Spec ↗</a>
-                            <a href="#" class="btn-action btn-action-ghost">Install Extension ↗</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
@@ -4232,12 +4236,13 @@
                 }
             </style>
 
+            <button type="button" class="motion-toggle" data-motion-toggle="testimonials">Pause testimonials</button>
             <div class="testimonials-marquee">
                 <!-- Double the track for seamless loop -->
                 <div class="marquee-track">
                     <!-- Set 1 -->
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">Thivakar is an exceptional backend engineer. His work on our
                             distributed rate limiter completely eliminated our bottleneck issues. He writes incredibly
                             clean, maintainable, and highly optimized code.</p>
@@ -4251,7 +4256,7 @@
                     </div>
 
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">Working with Thivakar was a game-changer. He architected a
                             zero-trust network topology for us in AWS that exceeded all our compliance requirements
                             while maintaining sub-millisecond latency.</p>
@@ -4265,7 +4270,7 @@
                     </div>
 
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">I've rarely seen a junior engineer with such a profound
                             understanding of low-level systems and LLVM compilers. His CodeTrail extension is a
                             testament to his practical problem-solving skills.</p>
@@ -4279,7 +4284,7 @@
                     </div>
 
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">Thivakar doesn't just build APIs; he builds entire fault-tolerant
                             ecosystems. His mastery of Kafka and Redis allowed our application to scale seamlessly
                             during our massive product launch.</p>
@@ -4292,9 +4297,9 @@
                         </div>
                     </div>
 
-                    <!-- Set 2 (Duplicate for seamless loop) -->
+                    <div class="testimonial-copy" aria-hidden="true">
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">Thivakar is an exceptional backend engineer. His work on our
                             distributed rate limiter completely eliminated our bottleneck issues. He writes incredibly
                             clean, maintainable, and highly optimized code.</p>
@@ -4308,7 +4313,7 @@
                     </div>
 
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">Working with Thivakar was a game-changer. He architected a
                             zero-trust network topology for us in AWS that exceeded all our compliance requirements
                             while maintaining sub-millisecond latency.</p>
@@ -4322,7 +4327,7 @@
                     </div>
 
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">I've rarely seen a junior engineer with such a profound
                             understanding of low-level systems and LLVM compilers. His CodeTrail extension is a
                             testament to his practical problem-solving skills.</p>
@@ -4336,7 +4341,7 @@
                     </div>
 
                     <div class="testimonial-card">
-                        <div class="quote-icon">"</div>
+                        <div class="quote-icon" aria-hidden="true">“</div>
                         <p class="testimonial-text">Thivakar doesn't just build APIs; he builds entire fault-tolerant
                             ecosystems. His mastery of Kafka and Redis allowed our application to scale seamlessly
                             during our massive product launch.</p>
@@ -4347,6 +4352,7 @@
                                 <span class="author-role">Lead Architect, ScaleUp</span>
                             </div>
                         </div>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -4458,6 +4464,7 @@
                 }
 
                 .c4-img-frame {
+                    padding: 0;
                     position: relative;
                     width: 100%;
                     height: 300px;
@@ -4567,13 +4574,13 @@
                             <span class="c4-mono-pill">Stored Procs</span>
                         </div>
                     </div>
-                    <div class="c4-img-frame" role="button" tabindex="0" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
                         aria-label="Open Microsoft DP-800 certificate preview"
                         onclick="openCertLightbox('cert_microsoft_dp800.jpg', 'Microsoft Certified: Azure SQL AI Developer Associate (DP-800)', 'ID: MS-DP800-482910 &bull; Microsoft Corporation')">
                         <img src="cert_microsoft_dp800.jpg" alt="Microsoft DP-800 Certificate Scan" class="c4-img"
                             width="1200" height="896" loading="lazy" decoding="async" />
-                        <div class="c4-view-badge">[+] Zoom Scan</div>
-                    </div>
+                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                    </button>
                 </div>
 
                 <!-- Node 2: AWS -->
@@ -4596,13 +4603,13 @@
                             <span class="c4-mono-pill">CloudWatch</span>
                         </div>
                     </div>
-                    <div class="c4-img-frame" role="button" tabindex="0" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
                         aria-label="Open AWS Cloud Practitioner certificate preview"
                         onclick="openCertLightbox('cert_aws_cloud.jpg', 'AWS Certified Cloud Practitioner', 'ID: AWS-CCP-928174 &bull; Amazon Web Services')">
                         <img src="cert_aws_cloud.jpg" alt="AWS Cloud Practitioner Certificate Scan" class="c4-img"
                             width="1200" height="896" loading="lazy" decoding="async" />
-                        <div class="c4-view-badge">[+] Zoom Scan</div>
-                    </div>
+                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                    </button>
                 </div>
 
                 <!-- Node 3: Nutanix -->
@@ -4625,13 +4632,13 @@
                             <span class="c4-mono-pill">Firewall Policy</span>
                         </div>
                     </div>
-                    <div class="c4-img-frame" role="button" tabindex="0" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
                         aria-label="Open Nutanix NCP-NS certificate preview"
                         onclick="openCertLightbox('cert_nutanix_ncp.jpg', 'Nutanix Certified Professional: Network &amp; Security (NCP-NS)', 'ID: NTNX-NCP-582103 &bull; Nutanix Inc.')">
                         <img src="cert_nutanix_ncp.jpg" alt="Nutanix NCP-NS Certificate Scan" class="c4-img"
                             width="1200" height="896" loading="lazy" decoding="async" />
-                        <div class="c4-view-badge">[+] Zoom Scan</div>
-                    </div>
+                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                    </button>
                 </div>
 
                 <!-- Node 4: HackerRank SQL -->
@@ -4654,13 +4661,13 @@
                             <span class="c4-mono-pill">Indexing</span>
                         </div>
                     </div>
-                    <div class="c4-img-frame" role="button" tabindex="0" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
                         aria-label="Open HackerRank SQL certificate preview"
                         onclick="openCertLightbox('cert_hackerrank_sql.jpg', 'HackerRank SQL (Advanced) Certificate', 'ID: HR-SQL-ADV-1938 &bull; HackerRank')">
                         <img src="cert_hackerrank_sql.jpg" alt="HackerRank SQL Certificate Scan" class="c4-img"
                             width="1200" height="896" loading="lazy" decoding="async" />
-                        <div class="c4-view-badge">[+] Zoom Scan</div>
-                    </div>
+                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                    </button>
                 </div>
             </div>
         </section>
@@ -4675,16 +4682,18 @@
                 <p>Guide Sage with your cursor, collect crystals, and dodge spirits. Click or tap for a protective shield during the 35-second chase.</p>
                 <a href="arcade.html" style="display:inline-flex;align-items:center;gap:.5rem;margin-top:1rem;padding:.7rem 1rem;border:1px solid var(--primary);border-radius:8px;font-weight:600;">Explore Sage Arcade &rarr;</a>
             </div>
-            <style>body:has(#spellbound-chase-frame:hover) #sage-follower,body:has(#spellbound-chase-frame:hover) #invertedCursor{visibility:hidden}</style>
-            <iframe id="spellbound-chase-frame" src="arcade.html?embed=chase&amp;v=ranked-1" title="Play Spellbound Chase with Sage" loading="lazy" style="display:block;width:100%;height:760px;border:0;background:transparent;" allow="fullscreen"></iframe>
+            <iframe id="spellbound-chase-frame" src="arcade.html?embed=chase&amp;v=arena-boundaries" title="Play Spellbound Chase with Sage" loading="lazy" style="display:block;width:100%;height:760px;border:0;background:transparent;" allow="fullscreen"></iframe>
             <script>
                 (() => {
                     const frame = document.getElementById('spellbound-chase-frame');
                     let observer;
+                    let frameVisible = false;
+                    const sendVisibility = () => frame.contentWindow?.postMessage({type:'sage-arcade-visibility', visible: frameVisible}, location.origin);
                     const fit = () => {
                         observer?.disconnect();
+                        sendVisibility();
                         const root = frame.contentDocument?.querySelector('main');
-                        if (!root) return;
+                        if (!root || typeof ResizeObserver !== 'function') return;
                         const resize = () => {
                             const height = Math.ceil(root.getBoundingClientRect().height);
                             if (height > 0 && height !== frame.clientHeight) frame.style.height = `${height}px`;
@@ -4694,9 +4703,10 @@
                         observer.observe(root);
                     };
                     frame.addEventListener('load', fit);
-                    if (frame.contentDocument?.readyState === 'complete') fit();
+                    fit();
                     const visibility = new IntersectionObserver(([entry]) => {
-                        if (!entry.isIntersecting) frame.contentWindow?.postMessage({type:'sage-arcade-pause'}, location.origin);
+                        frameVisible = entry.isIntersecting;
+                        sendVisibility();
                     });
                     visibility.observe(frame);
                 })();
@@ -4706,11 +4716,11 @@
         <section id="contact" class="contact-section">
             <div class="contact-header">
                 <div class="contact-title-group">
-                    <h1 class="text-large">LET'S</h1>
+                    <span class="text-large" aria-hidden="true">LET'S</span>
                 </div>
                 <div class="contact-title-bottom">
-                    <h1 class="text-large">BUILD</h1>
-                    <h2 class="text-medium">SOMETHING <span class="highlight-text">INCREDIBLE</span><br>TOGETHER.</h2>
+                    <span class="text-large" aria-hidden="true">BUILD</span>
+                    <h2 class="text-medium" aria-label="Let’s build something incredible together">SOMETHING <span class="highlight-text">INCREDIBLE</span><br>TOGETHER.</h2>
                 </div>
             </div>
 
@@ -4719,17 +4729,20 @@
                     <div class="form-group">
                         <label for="contact-name">YOUR NAME*</label>
                         <input type="text" id="contact-name" name="name" placeholder="Karthik Raj"
-                            autocomplete="name" required>
+                            autocomplete="name" aria-describedby="contact-name-error" required>
+                        <span class="contact-error" id="contact-name-error" hidden></span>
                     </div>
                     <div class="form-group">
                         <label for="contact-email">YOUR EMAIL*</label>
                         <input type="email" id="contact-email" name="email" placeholder="karthik.raj@gmail.com"
-                            autocomplete="email" required>
+                            autocomplete="email" spellcheck="false" aria-describedby="contact-email-error" required>
+                        <span class="contact-error" id="contact-email-error" hidden></span>
                     </div>
                     <div class="form-group full-width">
                         <label for="contact-message">LET'S TALK DETAILS*</label>
-                        <textarea id="contact-message" name="message" placeholder="Share your ideas, challenges, or goals here..."
-                            rows="4" required></textarea>
+                        <textarea id="contact-message" name="message" placeholder="Share your ideas, challenges, or goals here…"
+                            rows="4" aria-describedby="contact-message-error" required></textarea>
+                        <span class="contact-error" id="contact-message-error" hidden></span>
                     </div>
                 </div>
                 <div class="form-submit">
@@ -4863,40 +4876,12 @@
         const metricsElement = document.getElementById('dynamic-metrics');
 
 
-        let cycleInterval;
-        const roleDuration = 6500;
-        const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-        function prevSlide() {
-            let nextIdx = (roleIndex - 1 + roles.length) % roles.length;
-            if (roleIndex === nextIdx) return;
-            updateRole(nextIdx);
-            startCycle();
-        }
-
-        function nextSlide() {
-            let nextIdx = (roleIndex + 1) % roles.length;
-            if (roleIndex === nextIdx) return;
-            updateRole(nextIdx);
-            startCycle();
-        }
-
-        function goToSlide(idx) {
-            const pills = document.querySelectorAll('.indicator-pill');
-
-            pills.forEach((pill, i) => {
-                pill.classList.remove('active');
-                const fill = pill.querySelector('.fill');
-                fill.style.animation = 'none';
-                fill.style.width = i < idx ? '100%' : '0%';
+        function goToSlide(index) {
+            document.querySelectorAll('.indicator-pill').forEach((pill, i) => {
+                pill.classList.toggle('active', i === index);
+                pill.setAttribute('aria-pressed', String(i === index));
+                pill.querySelector('.fill').style.width = i <= index ? '100%' : '0%';
             });
-
-            // Force reflow so animation restarts cleanly
-            if (pills[idx]) {
-                void pills[idx].offsetWidth;
-                pills[idx].classList.add('active');
-                pills[idx].querySelector('.fill').style.animation = 'pillFill 6.5s linear forwards';
-            }
         }
 
         function updateRole(newIndex) {
@@ -4922,38 +4907,18 @@
             goToSlide(roleIndex);
         }
 
-        function nextRole() {
-            updateRole((roleIndex + 1) % roles.length);
-        }
-
-        function startCycle() {
-            clearInterval(cycleInterval);
-            if (reduceMotionQuery.matches) return;
-            cycleInterval = setInterval(nextRole, roleDuration);
-        }
-
-        function handleReducedMotionChange() {
-            if (reduceMotionQuery.matches) {
-                clearInterval(cycleInterval);
-            } else {
-                startCycle();
-            }
-        }
-
-        if (typeof reduceMotionQuery.addEventListener === 'function') {
-            reduceMotionQuery.addEventListener('change', handleReducedMotionChange);
-        }
-
-        // selectSlide: called by pill clicks — updates text AND resets the cycle
-        function selectSlide(idx) {
-            if (roleIndex === idx) return; // already on this slide, do nothing
-            updateRole(idx);
-            startCycle();
-        }
-
-        // Start initial cycle
+        document.querySelectorAll('.indicator-pill').forEach((pill, index) => {
+            pill.addEventListener('click', () => updateRole(index));
+        });
         goToSlide(0);
-        startCycle();
+
+        document.querySelectorAll('[data-motion-toggle]').forEach(button => {
+            button.addEventListener('click', () => {
+                const section = document.getElementById(button.dataset.motionToggle);
+                const paused = section.classList.toggle('motion-paused');
+                button.textContent = (paused ? 'Resume ' : 'Pause ') + (button.dataset.motionLabel || button.dataset.motionToggle);
+            });
+        });
     </script>
 
     <script>
@@ -4963,7 +4928,8 @@
             async function runBrandIntro() {
                 const containers = document.querySelectorAll('.brand-logo-container');
                 const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                const hasSeenIntro = sessionStorage.getItem('brandIntroSeen');
+                let hasSeenIntro;
+                try { hasSeenIntro = sessionStorage.getItem('brandIntroSeen'); } catch {}
 
                 for (const container of containers) {
                     const intro = container.querySelector('.brand-intro');
@@ -5009,7 +4975,7 @@
 
                         setTimeout(() => {
                             container.classList.add('intro-done');
-                            sessionStorage.setItem('brandIntroSeen', 'true');
+                            try { sessionStorage.setItem('brandIntroSeen', 'true'); } catch {}
                         }, 400);
                     }
                 }
@@ -5025,7 +4991,8 @@
             const themeIconSun = document.getElementById('theme-icon-sun');
 
             // Check for saved user preference, if any, on load of the website
-            const currentTheme = localStorage.getItem('theme');
+            let currentTheme;
+            try { currentTheme = localStorage.getItem('theme'); } catch {}
             if (currentTheme === 'dark-mode' || currentTheme === 'dark') {
                 document.body.classList.add('dark-mode');
                 if (themeIconMoon && themeIconSun) {
@@ -5035,6 +5002,13 @@
             }
 
             if (themeToggleBtn) {
+                const updateThemeControl = () => {
+                    const dark = document.body.classList.contains('dark-mode');
+                    themeToggleBtn.setAttribute('aria-pressed', String(dark));
+                    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+                    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#ffffff');
+                };
+                updateThemeControl();
                 themeToggleBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     document.body.classList.toggle('dark-mode');
@@ -5049,7 +5023,8 @@
                         if (themeIconSun) themeIconSun.style.display = 'none';
                     }
 
-                    localStorage.setItem('theme', theme);
+                    try { localStorage.setItem('theme', theme); } catch {}
+                    updateThemeControl();
                 });
             }
         });
@@ -5120,21 +5095,25 @@
             }
         });
 
-        document.querySelectorAll('.c4-img-frame').forEach(frame => {
-            frame.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    frame.click();
-                }
-            });
-        });
-
         // Prepare a real email draft using the published contact address.
         const contactForm = document.getElementById('contact-form');
         if (contactForm) {
             const status = document.getElementById('contact-form-status');
-            contactForm.addEventListener('input', () => {
+            const validate = (field) => {
+                const error = document.getElementById(`${field.id}-error`);
+                field.setCustomValidity(field.value && !field.value.trim() ? 'Enter a value here.' : '');
+                if (!error) return;
+                error.hidden = field.validity.valid;
+                error.textContent = field.validationMessage;
+                if (field.validity.valid) field.removeAttribute('aria-invalid');
+                else field.setAttribute('aria-invalid', 'true');
+            };
+            contactForm.addEventListener('invalid', (event) => validate(event.target), true);
+            contactForm.addEventListener('input', (event) => {
                 if (status) { status.replaceChildren(); delete status.dataset.state; }
+                const field = event.target;
+                if (field.hasAttribute('aria-invalid')) validate(field);
+                else if (field.required) field.setCustomValidity(field.value && !field.value.trim() ? 'Enter a value here.' : '');
             });
             contactForm.addEventListener('submit', (event) => {
                 event.preventDefault();
@@ -5151,7 +5130,8 @@
                 const subject = `Portfolio inquiry from ${name}`;
                 const body = `Hello Thivakar,\n\n${message}\n\nFrom ${name}\nEmail ${email}`;
                 const draft = document.createElement('a');
-                draft.href = `mailto:contact@thivakar.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                const contact = document.getElementById('portfolio-email').href;
+                draft.href = `${contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
                 draft.textContent = 'Open email draft →';
                 draft.style.fontWeight = '600';
                 draft.style.textDecoration = 'underline';
@@ -5163,10 +5143,10 @@
         }
     </script>
 
-    <script type="module" src="/pocket-sage.js?v=spellbound2"></script>
+    <script type="module" src="/pocket-sage.js?v=chat-limit"></script>
 
     <!-- Floating Bottom Navigation -->
-    <div class="bottom-nav">
+    <nav class="bottom-nav" aria-label="Section navigation">
         <a href="#home" class="bottom-nav-item">Home</a>
         <a href="#about" class="bottom-nav-item">About Me</a>
         <a href="#tech" class="bottom-nav-item">Tech Stack</a>
@@ -5174,7 +5154,7 @@
         <a href="#accreditations" class="bottom-nav-item">Certifications</a>
         <a href="#chromatic-hunt" class="bottom-nav-item">Chase</a>
         <a href="#contact" class="bottom-nav-item">Contact</a>
-    </div>
+    </nav>
 
     <!-- Full-Res Lightbox Modal for Certifications -->
     <div class="lightbox-modal" id="certLightboxModal" style="display: none;" role="dialog" aria-modal="true"
@@ -5186,7 +5166,7 @@
                 <button type="button" class="lightbox-close-btn" onclick="closeCertLightbox()">[ESC] CLOSE &times;</button>
             </div>
             <div class="lightbox-img-wrap">
-                <img src="" alt="Certificate Scan" id="certLightboxImg" class="lightbox-img" width="1200"
+                <img alt="Certificate Scan" id="certLightboxImg" class="lightbox-img" width="1200"
                     height="896" decoding="async" />
             </div>
             <div class="lightbox-bottombar">

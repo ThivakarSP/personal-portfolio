@@ -6,6 +6,7 @@ const spellboundChase = {
     how:'Guide Sage with your cursor to collect crystals and dodge spirits. Click or tap for a brief protective shield every two seconds.',
     customCursor:true, init:chaseInit, update:chaseUpdate, draw:chaseDraw, action:chaseShield, displayScore:()=>Math.round(state.displayScore??score), timeLimitMessage:()=>state.fatalAt!==undefined?'Out of lives.':undefined
 };
+const chaseHudHeight=48;
 const chaseWaveRadius=140;
 const chaseSpinDuration=.72;
 const chaseWaveDuration=chaseSpinDuration;
@@ -31,6 +32,7 @@ function chaseKnockback(e,p,wave,dt){
         const a=d>0?angle(p,e):e.seed;
         const force=550+300*(1-clamp(d/chaseWaveRadius,0,1));
         e.waveHit=state.shieldAt;e.knockAt=elapsed;e.knockVx=Math.cos(a)*force;e.knockVy=Math.sin(a)*force;
+        playGameSound('impact');
         e.knockAngle=a;e.knockTrail=[];chaseFlash(e.x,e.y,28,'knock',a);
     }
     const recoilAge=elapsed-(e.knockAt??-10),knocking=recoilAge<.72;
@@ -86,6 +88,12 @@ function chaseVisualPose(p,s,t){
     drift+=Math.cos(direction)*spring*25;bob+=Math.sin(direction)*spring*25-spring*4;
     rotation+=spring*(Math.cos(direction)*.34+Math.sin(damageAge*25)*.12);
     const scaleX=1-spring*.13,scaleY=1+spring*.15;
+    // Keep the full broom and rider clear of the HUD and canvas edges, including recoil and lean.
+    const cos=Math.abs(Math.cos(rotation)),sin=Math.abs(Math.sin(rotation));
+    const halfWidth=65*scaleX*cos+38*scaleY*sin;
+    const halfHeight=65*scaleX*sin+38*scaleY*cos;
+    drift=clamp(p.x+drift,halfWidth,W-halfWidth)-p.x;
+    bob=clamp(p.y+bob,chaseHudHeight+halfHeight,H-halfHeight)-p.y;
     const flash=damageAge>=0&&damageAge<.18?1-damageAge/.18:0;
     const blink=damageAge>=.18&&damageAge<.85?.24*Math.sin(Math.PI*(damageAge-.18)/.67)**2*(.6+.4*Math.sin(damageAge*24)**2):0;
     return{waveAge,spinning,yaw,drift,bob,rotation,scaleX,scaleY,flash,opacity:1-blink};
@@ -138,8 +146,8 @@ function chaseDrawWake(wake,t,color){
     }
 }
 function chaseInit(){
-    Object.assign(state,{player:{x:450,y:250,yaw:Math.PI/2,targetYaw:Math.PI/2,turnDirection:1,tilt:0,flight:0,speed:0},lives:3,crystals:0,combo:0,shieldAt:-10,items:[],enemies:[],fx:[],wake:[],pickups:[],displayScore:0,displayGoal:0,spawn:1,lastHit:-10});
-    pointer.x=450;pointer.y=250;for(let i=0;i<3;i++)state.items.push(chaseCrystal());chaseSpawn();chaseSpawn();
+    Object.assign(state,{player:{x:state.player.x,y:state.player.y,yaw:Math.PI/2,targetYaw:Math.PI/2,turnDirection:1,tilt:0,flight:0,speed:0},lives:3,crystals:0,combo:0,shieldAt:-10,items:[],enemies:[],fx:[],wake:[],pickups:[],displayScore:0,displayGoal:0,spawn:1,lastHit:-10});
+    pointer.x=state.player.x;pointer.y=state.player.y;for(let i=0;i<3;i++)state.items.push(chaseCrystal());chaseSpawn();chaseSpawn();
 }
 function chaseFlash(x,y,r,kind='shock',direction=0){state.fx.push({x,y,r,kind,direction,t:elapsed,seed:rand(0,TAU)})}
 function chaseShield(){
@@ -147,6 +155,7 @@ function chaseShield(){
 }
 function chaseActivateShield(){
     const s=state,p=s.player;if(s.fatalAt!==undefined||elapsed-s.shieldAt<2)return;s.shieldAt=elapsed;s.spinFacing=p.turnDirection;s.spinStartYaw=p.yaw;
+    playGameSound('shield');
     burst(p.x,p.y,chasePalette().particle,20);
 }
 const chaseAbsorbDuration=.32;
@@ -201,6 +210,7 @@ function chaseUpdate(dt){
     for(let i=0;i<s.items.length;i++){
         const q=s.items[i];if(segDistance(q,previous,p)>26)continue;
         s.crystals++;s.combo++;const amount=100+Math.min(10,s.combo)*10;score+=amount;
+        playGameSound('collect',{combo:s.combo});
         s.pickups.push({x:q.x,y:q.y+Math.sin(elapsed*2.8+q.seed)*3,seed:q.seed,bend:Math.sin(q.seed)>0?1:-1,t:elapsed,amount});s.items[i]=chaseCrystal();
     }
     chaseUpdatePickups(s,p,dt);
@@ -209,6 +219,7 @@ function chaseUpdate(dt){
         chaseKnockback(e,p,chaseWaveSize(waveAge),dt);
         if(segDistance(e,previous,p)<e.r+12&&elapsed-s.lastHit>=1&&!shielded){
             s.lastHit=elapsed;s.lives--;s.combo=0;s.damage={x:p.x,y:p.y,t:elapsed,direction:angle(e,p),lostIndex:s.lives,seed:rand(0,TAU)};
+            playGameSound('damage');
             e.x=e.x<p.x?0:W;e.y=chaseRand(45,455);e.knockAt=-10;e.knockTrail=[];status('LIVES','♥'.repeat(s.lives)+'♡'.repeat(3-s.lives));const lifeText=$('extra').querySelector('strong');s.lifeAnimation?.cancel();s.lifeAnimation=lifeText?.animate([{transform:'scale(1)'},{transform:'scale(.84)',offset:.22},{transform:'scale(1.14)',offset:.52},{transform:'scale(1)'}],{duration:440,easing:'ease-out'});if(s.lives<=0){s.fatalAt=elapsed;s.fatalTick=s.tick;note('Out of lives.');return}
         }
     }
@@ -252,13 +263,14 @@ function chaseDraw(now){
         chasePixelArt.drawShield(ctx,p,radius,spin,progress,fade,dark);
     }
     if(s.damage)chasePixelArt.drawDamageImpact(ctx,s.damage,t,dark);
-    const recharge=clamp((t-s.shieldAt)/2,0,1);ctx.save();ctx.globalAlpha=.95;ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,48);ctx.restore();line(0,48,W,48,c.grid,1);
+    const recharge=clamp((t-s.shieldAt)/2,0,1);ctx.save();ctx.globalAlpha=.95;ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,chaseHudHeight);ctx.restore();line(0,chaseHudHeight,W,chaseHudHeight,c.grid,1);
     label(`${s.crystals} CRYSTALS`,90,29,c.ink,15);chasePixelArt.drawLives(ctx,s.lives,s.damage,t,dark);
     label(recharge===1?'SHIELD READY':'SHIELD RECHARGING',760,20,c.ink,12);ctx.fillStyle=c.bar;ctx.fillRect(690,31,140,5);ctx.fillStyle=c.ink;ctx.fillRect(690,31,140*recharge,5);
     const pose=chaseVisualPose(p,s,t),bob=pose.bob;
     sageSpriteTurntable.draw(chasePoseCtx,pose.yaw,p.flight,pose.spinning,clamp(waveAge/chaseSpinDuration,0,1));
     ctx.save();ctx.translate(p.x+pose.drift,p.y+bob);ctx.rotate(pose.rotation);ctx.scale(pose.scaleX,pose.scaleY);ctx.globalAlpha=pose.opacity;ctx.filter=pose.flash>0?`brightness(${1+pose.flash*.75})`:'none';ctx.globalCompositeOperation='difference';ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(chasePoseCanvas,-90,-60);ctx.restore();
+    if(phase==='playing'||!chaseCompanionJoined)ctx.drawImage(chasePoseCanvas,-90,-60);
+    ctx.restore();
     if(waveAge>=0&&waveAge<.32)chasePixelArt.drawCast(ctx,{x:p.x,y:p.y+bob},waveAge,chaseSpinAngle(waveAge,s.spinFacing??p.turnDirection),dark);
     for(const event of s.pickups)if(event.arrival!==undefined&&!event.hideScore)chasePixelArt.drawScorePop(ctx,event,t,dark);
     if(s.damage)chasePixelArt.drawDamagePop(ctx,s.damage,t,dark);

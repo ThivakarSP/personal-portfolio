@@ -65,7 +65,10 @@ function loadThree() {
             }
         }
         throw lastError || new Error('Failed to load Three.js module from CDN');
-    })();
+    })().catch(error => {
+        threePromise = null;
+        throw error;
+    });
 
     return threePromise;
 }
@@ -1566,8 +1569,10 @@ export function create(containerElement, options = {}) {
             }
         });
         themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
 
+    let canvasEvents = null;
     // Async WebGL + Three.js Initialization
     const initWebGL = async () => {
         if (opts.forceFallback || !isWebGLAvailable()) {
@@ -1606,15 +1611,26 @@ export function create(containerElement, options = {}) {
             canvas.style.height = '100%';
             canvas.setAttribute('aria-hidden', 'true');
 
+            canvasEvents = new AbortController();
             canvas.addEventListener('webglcontextlost', (e) => {
                 e.preventDefault();
                 stopLoop();
                 if (!destroyed && !fallbackSvg) {
                     fallbackMode = true;
+                    canvas.style.display = 'none';
                     fallbackSvg = createFallbackElement(wrapper);
                     updateFallbackAppearance();
                 }
-            });
+            }, { signal: canvasEvents.signal });
+            canvas.addEventListener('webglcontextrestored', () => {
+                if (destroyed) return;
+                fallbackSvg?.remove();
+                fallbackSvg = null;
+                fallbackMode = false;
+                canvas.style.display = 'block';
+                resize();
+                ensureLoopRunning();
+            }, { signal: canvasEvents.signal });
 
             scene = new THREE.Scene();
             const aspect = width > 0 && height > 0 ? width / height : 1;
@@ -1665,6 +1681,7 @@ export function create(containerElement, options = {}) {
             ensureLoopRunning();
         } catch (_) {
             // Fall back cleanly if WebGL renderer creation throws
+            canvasEvents?.abort();
             if (renderer) {
                 renderer.dispose();
                 renderer = null;
@@ -1806,6 +1823,7 @@ export function create(containerElement, options = {}) {
             if (resizeObserver) resizeObserver.disconnect();
             if (intersectionObserver) intersectionObserver.disconnect();
             if (themeObserver) themeObserver.disconnect();
+            canvasEvents?.abort();
 
             if (rig) {
                 rig.dispose();

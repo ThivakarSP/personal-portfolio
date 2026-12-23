@@ -1,7 +1,9 @@
+import { applySageChatPose } from './sage-chat-poses.js?v=20';
+
 // The seated and running sprites share the same muted green base.
 const hues = { '#81947C': 0, '#00E5FF': 82, '#FFB300': -64, '#FF5252': -105, '#B388FF': 164 };
 
-function create(host, { initialPose, accentColor }) {
+function create(host, { initialPose, accentColor, dockPose }) {
     // Warm the CSS sprite before the first pointer movement.
     if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
         for (const file of ['./sage-flight.png', './sage-hover.png']) {
@@ -26,7 +28,17 @@ function create(host, { initialPose, accentColor }) {
     rider.className = 'sage-rider';
     rider.setAttribute('aria-hidden', 'true');
     rider.appendChild(document.createElement('span'));
-    host.replaceChildren(broom, portrait, rider);
+    if (dockPose) {
+        const figure = document.createElement('span');
+        figure.className = 'sage-chat-figure';
+        applySageChatPose(figure, dockPose);
+        const dockArt = document.createElement('span');
+        dockArt.className = 'sage-dock-pose-art';
+        figure.append(dockArt, portrait);
+        host.replaceChildren(broom, figure, rider);
+    } else {
+        host.replaceChildren(broom, portrait, rider);
+    }
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     // Animate the broom independently, with the grip as its pivot.
     function summonBroom(duration) {
@@ -51,6 +63,17 @@ function create(host, { initialPose, accentColor }) {
     }
     function triggerEmote(name, duration = 600) {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (host.closest('#home-dock')) return;
+        if (name === 'wave') {
+            portrait.querySelector('.sage-hand').animate([
+                { transform: 'rotate(0deg)' }, { transform: 'rotate(-18deg)' },
+                { transform: 'rotate(23deg)' }, { transform: 'rotate(-18deg)' },
+                { transform: 'rotate(23deg)' }, { transform: 'rotate(0deg)' }
+            ], { duration, easing: 'ease-in-out' });
+            portrait.querySelector('.sage-head').animate([
+                { transform: 'rotate(0deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(0deg)' }
+            ], { duration, easing: 'ease-in-out' });
+        }
         if (name === 'curious') {
             portrait.querySelector('.sage-hand').animate(
                 [{ transform: 'rotate(-15deg)' }, { transform: 'rotate(22deg)' }],

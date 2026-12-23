@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="How Thivakar built an asynchronous notification fanout engine with Go, Kafka, PostgreSQL, and Redis.">
+    <link rel="icon" href="favicon.svg">
+    <script>
+        const requestedProject = new URLSearchParams(location.search).get("id");
+        if (requestedProject && requestedProject !== "notification-fanout") location.replace("404.html");
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://thivakar.me/project-detail.html">
     <title>Case Study: Async Notification Fanout Engine — Thivakar S P</title>
@@ -9,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />
-    <link rel="stylesheet" href="/pocket-sage.css?v=portrait2">
+    <link rel="stylesheet" href="/pocket-sage.css?v=cursor5">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -473,7 +481,7 @@
         .terminal-body { min-height:13rem; }
         .terminal-body [hidden] { display:none; }
         @media(max-width:600px){.terminal-top{flex-wrap:wrap;gap:10px}.terminal-replay-controls{margin-left:auto}}
-        .t-dim { color: #666666; }
+        .t-dim { color: #aaa; }
         .t-white { color: #ffffff; font-weight: 700; }
         .t-tag { color: #cccccc; }
 
@@ -493,19 +501,28 @@
             .pipeline-nodes-row::before { display: none; }
             .decisions-grid { grid-template-columns: 1fr; }
         }
+        #architecture, #live-simulator { scroll-margin-top: 6rem; }
+        .case-title, .section-title { text-wrap: balance; }
+        .case-nav, .case-nav-left, .case-footer { flex-wrap: wrap; }
+        .skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 1000; padding: .75rem; background: var(--bg, #fff); color: var(--text-main, #000); transform: translateY(-150%); }
+        .skip-link:focus { transform: none; }
+        :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+        }
     </style>
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to case study</a>
 
     <!-- ── NAV ── -->
     <nav class="case-nav">
         <div class="case-nav-left">
             <a href="index.html#projects" class="back-link">&#8592; Back to Portfolio</a>
-            <a href="project-options.html" class="back-link">&#9776; Project Variations</a>
             <span class="case-serial">CASE STUDY // SPEC-01</span>
         </div>
-        <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleTheme()">
-            <span id="theme-icon">&#9680;</span>
+        <button class="theme-toggle-btn" id="theme-toggle" aria-pressed="false" onclick="toggleTheme()">
+            <span id="theme-icon" aria-hidden="true">&#9680;</span>
             <span id="theme-text">Dark Mode</span>
         </button>
     </nav>
@@ -562,7 +579,7 @@
 
 
     <!-- ── CONTENT ── -->
-    <main class="case-body">
+    <main id="main-content" class="case-body" tabindex="-1">
 
         <!-- Section 1: Problem -->
         <section class="case-section">
@@ -602,27 +619,27 @@
                 <div class="pipeline-nodes-row">
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 01</span>
-                        <h4 class="p-node-name">Client Ingestion</h4>
+                        <h3 class="p-node-name">Client Ingestion</h3>
                         <span class="p-node-tech">FastAPI &bull; HTTP/2</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 02</span>
-                        <h4 class="p-node-name">Deduplication Gate</h4>
+                        <h3 class="p-node-name">Deduplication Gate</h3>
                         <span class="p-node-tech">Redis Key TTL &bull; SHA-256</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 03</span>
-                        <h4 class="p-node-name">Event Bus</h4>
+                        <h3 class="p-node-name">Event Bus</h3>
                         <span class="p-node-tech">Kafka Partitions</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 04</span>
-                        <h4 class="p-node-name">Worker Pool</h4>
+                        <h3 class="p-node-name">Worker Pool</h3>
                         <span class="p-node-tech">Go Goroutines</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 05</span>
-                        <h4 class="p-node-name">Audit &amp; Dispatch</h4>
+                        <h3 class="p-node-name">Audit &amp; Dispatch</h3>
                         <span class="p-node-tech">PostgreSQL &bull; Multi-Channel</span>
                     </div>
                 </div>
@@ -741,6 +758,12 @@
                 if (mode !== 'paused') { index = 0; lines.forEach(line => { line.hidden = true; }); }
                 update('running'); tick();
             }
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                lines.forEach(line => { line.hidden = false; });
+                update('complete');
+                toggle.hidden = true;
+                return;
+            }
             toggle.addEventListener('click', toggleReplay);
             document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'running') toggleReplay(); });
             if (window.IntersectionObserver) {
@@ -753,31 +776,26 @@
     </script>
     <!-- Theme Controller Script -->
     <script>
-        function toggleTheme() {
-            const isDark = document.body.classList.toggle('dark-mode');
-            const icon = document.getElementById('theme-icon');
-            const text = document.getElementById('theme-text');
-            if (isDark) {
-                icon.innerHTML = '&#9681;';
-                text.innerText = 'Light Mode';
-                localStorage.setItem('theme', 'dark-mode');
-            } else {
-                icon.innerHTML = '&#9680;';
-                text.innerText = 'Dark Mode';
-                localStorage.setItem('theme', 'light-mode');
-            }
+        function renderTheme(dark) {
+            document.body.classList.toggle('dark-mode', dark);
+            document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#ffffff');
+            document.getElementById('theme-toggle').setAttribute('aria-pressed', String(dark));
+            document.getElementById('theme-icon').textContent = dark ? '◑' : '◐';
+            document.getElementById('theme-text').textContent = dark ? 'Light Mode' : 'Dark Mode';
         }
 
-        (function() {
-            const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'dark' || savedTheme === 'dark-mode') {
-                document.body.classList.add('dark-mode');
-                document.getElementById('theme-icon').innerHTML = '&#9681;';
-                document.getElementById('theme-text').innerText = 'Light Mode';
-            }
-        })();
+        function toggleTheme() {
+            const dark = !document.body.classList.contains('dark-mode');
+            renderTheme(dark);
+            try { localStorage.setItem('theme', dark ? 'dark-mode' : 'light-mode'); } catch {}
+        }
+
+        let savedTheme;
+        try { savedTheme = localStorage.getItem('theme'); } catch {}
+        renderTheme(savedTheme === 'dark' || savedTheme === 'dark-mode');
     </script>
     <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
-    <script type="module" src="/pocket-sage.js?v=portrait2"></script>
+    <script type="module" src="/pocket-sage.js?v=chat-limit"></script>
 </body>
 </html>

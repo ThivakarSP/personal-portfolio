@@ -17,7 +17,7 @@ function poly(points,color,width=2){if(!points.length)return;ctx.beginPath();ctx
 function textAt(text,p,color=dark,size=13){label(text,p.x,p.y,color,size)}
 function star(p,r=12,color=gold){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(elapsed*.9);ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,l=i%2?r*.42:r;ctx.lineTo(Math.cos(a)*l,Math.sin(a)*l)}ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.restore()}
 function player(p=state.player,r=12){glow(p,r,'#637d5a');ring(p,r+4,'#f7faf4');}
-function damage(p=state.player,limit=.8){if(phase!=='playing'||elapsed-state.lastHit<limit)return false;state.lastHit=elapsed;state.lives--;burst(p.x,p.y,danger,25);if(state.lives<=0)end('No lives remaining.');return true}
+function damage(p=state.player,limit=.8){if(phase!=='playing'||elapsed-state.lastHit<limit)return false;state.lastHit=elapsed;state.lives--;playGameSound('damage');burst(p.x,p.y,danger,25);if(state.lives<=0)end('No lives remaining.');return true}
 function pulseAt(p,r,color=accent){ring(p,r,color,3);ring(p,r*.63,color,1)}
 function segDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return distance(p,{x:a.x+t*dx,y:a.y+t*dy})}
 function inside(p,polygon){let yes=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)yes=!yes}return yes}
@@ -27,7 +27,58 @@ function shotDraw(b,color=gold){line(b.x,b.y,b.x-b.vx*.045,b.y-b.vy*.045,color,3
 // 1 — A shrinking arena, rivals that fight one another, and a timed dash.
 arcadeGame('last-cursor','The Last Cursor','Battle royale',45,'M4 4h16v16H4zM8 8l8 4-4 2-2 4z','Move to avoid AI rivals. Click to dash through them, but stay inside the shrinking arena. Survive and eliminate as many rivals as possible.',
 ()=>{state.lives=3;state.dash=-10;state.player=pos(450,250);state.enemies=Array.from({length:7},(_,i)=>({x:450+310*Math.cos(i*TAU/7),y:250+170*Math.sin(i*TAU/7),speed:rand(70,112),id:i,stun:0,hp:3}));state.spawn=5},
-dt=>{const s=state,p=s.player,margin=18+elapsed*2.8,dashing=elapsed-s.dash<.31;move(p,pointer,dt,dashing?28:8);if(dashing)toward(p,s.aim,dt,420);bounded(p);if(p.x<margin||p.x>W-margin||p.y<margin*.65||p.y>H-margin*.65)damage();for(const enemy of s.enemies){const rivals=s.enemies.filter(e=>e!==enemy);const target=rivals.reduce((best,e)=>distance(e,enemy)<distance(best,enemy)*.83?e:best,p);toward(enemy,target,dt,enemy.speed+elapsed*1.8);bounded(enemy);if(distance(p,enemy)<25){if(dashing){enemy.dead=true;points(230,enemy.x,enemy.y)}else if(damage()){enemy.x=clamp(enemy.x+(enemy.x-p.x)*2,0,W);enemy.y=clamp(enemy.y+(enemy.y-p.y)*2,0,H)}}for(const rival of rivals)if(distance(enemy,rival)<21&&!enemy.dead&&!rival.dead){enemy.x+=(enemy.x-rival.x)*dt*7;enemy.y+=(enemy.y-rival.y)*dt*7;if(elapsed-(enemy.stun||0)>.7){enemy.stun=elapsed;enemy.hp=(enemy.hp??3)-1;if(enemy.hp<=0){enemy.dead=true;burst(enemy.x,enemy.y,danger,12)}}}}s.enemies=s.enemies.filter(e=>!e.dead);if(s.spawn<=0){s.spawn=4;s.enemies.push({...edge(),speed:100+elapsed,id:Math.random(),hp:3,stun:elapsed})}if(phase==='playing'&&Math.floor(elapsed)>Math.floor(elapsed-dt))score+=15;status('LIVES',`${s.lives} · ${s.enemies.length} rivals`);note(elapsed-s.dash>1.6?'Dash ready':'Dash charging')},
+dt=>{
+    const s=state,p=s.player,margin=18+elapsed*2.8,dashing=elapsed-s.dash<.31;
+    move(p,pointer,dt,dashing?28:8);
+    if(dashing)toward(p,s.aim,dt,420);
+    bounded(p);
+    if(p.x<margin||p.x>W-margin||p.y<margin*.65||p.y>H-margin*.65)damage();
+    if(phase!=='playing')return;
+    const rivals=s.enemies.map(enemy=>({...enemy}));
+    for(const enemy of s.enemies){
+        const target=rivals.reduce((best,rival)=>rival.id!==enemy.id&&distance(rival,enemy)<distance(best,enemy)*.83?rival:best,p);
+        toward(enemy,target,dt,enemy.speed+elapsed*1.8);
+        bounded(enemy);
+        if(distance(p,enemy)>=25)continue;
+        if(dashing){
+            enemy.dead=true;
+            points(230,enemy.x,enemy.y);
+        }else if(damage()){
+            if(phase!=='playing')return;
+            enemy.x=clamp(enemy.x+(enemy.x-p.x)*2,0,W);
+            enemy.y=clamp(enemy.y+(enemy.y-p.y)*2,0,H);
+        }
+    }
+    const survivors=s.enemies.filter(enemy=>!enemy.dead);
+    const impacts=new Map();
+    for(let i=0;i<survivors.length;i++){
+        const first=survivors[i];
+        for(const second of survivors.slice(i+1)){
+            if(distance(first,second)>=21)continue;
+            const pushX=(first.x-second.x)*dt*7,pushY=(first.y-second.y)*dt*7;
+            for(const [enemy,sign] of [[first,1],[second,-1]]){
+                const push=impacts.get(enemy)||{x:0,y:0};
+                push.x+=pushX*sign;
+                push.y+=pushY*sign;
+                impacts.set(enemy,push);
+            }
+        }
+    }
+    for(const [enemy,push] of impacts){
+        enemy.x+=push.x;
+        enemy.y+=push.y;
+        bounded(enemy);
+        if(elapsed-enemy.stun<=.7)continue;
+        enemy.stun=elapsed;
+        enemy.hp--;
+        if(enemy.hp<=0){enemy.dead=true;burst(enemy.x,enemy.y,danger,12)}
+    }
+    s.enemies=survivors.filter(enemy=>!enemy.dead);
+    if(s.spawn<=0){s.spawn=4;s.enemies.push({...edge(),speed:100+elapsed,id:Math.random(),hp:3,stun:elapsed})}
+    if(Math.floor(elapsed)>Math.floor(elapsed-dt))score+=15;
+    status('LIVES',`${s.lives} · ${s.enemies.length} rivals`);
+    note(elapsed-s.dash>1.6?'Dash ready':'Dash charging');
+},
 ()=>{const s=state,m=18+elapsed*2.8;ctx.fillStyle='#f0d8d7';ctx.fillRect(0,0,W,m*.65);ctx.fillRect(0,H-m*.65,W,m*.65);ctx.fillRect(0,0,m,H);ctx.fillRect(W-m,0,m,H);ctx.setLineDash([9,6]);ctx.strokeStyle=danger;ctx.strokeRect(m,m*.65,W-m*2,H-m*1.3);ctx.setLineDash([]);for(const e of s.enemies){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(angle(e,s.player)+Math.PI/2);ctx.fillStyle=danger;ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(10,12);ctx.lineTo(0,7);ctx.lineTo(-10,12);ctx.closePath();ctx.fill();ctx.restore()}player();if(elapsed-s.dash<.31)pulseAt(s.player,30+(elapsed-s.dash)*100,cyan);},
 ()=>{if(elapsed-state.dash>=1.6){state.dash=elapsed;state.aim={...pointer};burst(state.player.x,state.player.y,cyan,20)}});
 // 2 — A physical elastic thread, with loop capture and spool tension.
@@ -50,9 +101,20 @@ arcadeGame('afterimage','Afterimage','Co-op with yourself',70,'M5 4h7v16H5zM12 8
 dt=>{const s=state,p=s.player;move(p,pointer,dt,10);s.cycle+=dt;s.sample+=dt;while(s.sample>=1/30){s.sample-=1/30;s.record.push({...p})}if(s.cycle>=5){s.cycle-=5;s.ghosts.push(s.record);if(s.ghosts.length>4)s.ghosts.shift();s.record=[];s.sample=0;burst(p.x,p.y,violet,24)}const ghosts=s.ghosts.map(r=>recordingAt(r,s.cycle)).filter(Boolean);s.active=s.plates.map(q=>[p,...ghosts].some(g=>distance(q,g)<35));if(s.active.every(Boolean))s.open=2.5;else s.open=Math.max(0,s.open-dt);if(s.open>0&&distance(p,s.exit)<40){points(500+s.level*150,s.exit.x,s.exit.y);s.level++;s.ghosts=[];s.record=[];s.cycle=0;s.sample=0;s.open=0;s.plates=Array.from({length:Math.min(4,s.level+1)},(_,i)=>pos(450+270*Math.cos(i*TAU/Math.min(4,s.level+1)),250+105*Math.sin(i*TAU/Math.min(4,s.level+1))));s.active=[];s.exit=pos(450,70);burst(450,70,gold,30)}status('ECHO IN',`${(5-s.cycle).toFixed(1)}s · L${s.level}`);note(`${s.ghosts.length} echo${s.ghosts.length!==1?'es':''} available · Hold plates together, then reach the gate.`)},
 ()=>{const s=state;for(let i=0;i<s.plates.length;i++){const p=s.plates[i];plate(p,s.active?.[i]);textAt('PLATE '+(i+1),{x:p.x,y:p.y+45},accent)}for(const record of s.ghosts){ctx.save();ctx.globalAlpha=.25;poly(record,violet,3);ctx.restore();const g=recordingAt(record,s.cycle);if(g)ghost(g)}ring(s.exit,42,s.open>0?gold:danger,5);ring(s.exit,30,s.open>0?gold:danger);textAt(s.open>0?'ENTER':'LOCKED',{x:s.exit.x,y:s.exit.y+5},s.open>0?gold:danger);player();bar(300,465,300,6,s.cycle/5,violet)},()=>{note('Your movements are recorded continuously. Use the five-second loop.')});
 // 5 — Orbital mass, attraction, and dangerous larger objects.
+function repositionAfterImpact(player, bodies){
+    let best={x:450,y:250},clearance=-Infinity;
+    for(const x of [130,290,450,610,770]){
+        for(const y of [95,250,405]){
+            const point={x,y};
+            const gap=Math.min(...bodies.map(body=>distance(point,body)-body.r-player.r));
+            if(gap>clearance){clearance=gap;best=point}
+        }
+    }
+    Object.assign(player,best);
+}
 arcadeGame('event-horizon','Event Horizon','Gravity / growth',50,'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M3 12h18M12 5v14','Become a moving black hole. Absorb smaller bodies to grow. Hold to increase gravitational attraction, but avoid bodies bigger than you.',
 ()=>{state.player={x:450,y:250,r:20};state.bodies=Array.from({length:24},()=>({...crystal(),r:rand(7,44),vx:rand(-75,75),vy:rand(-75,75)}));state.lives=3;state.mass=0},
-dt=>{const s=state,p=s.player;move(p,pointer,dt,pointer.down?3:7);for(const b of s.bodies){const d=distance(p,b),a=angle(b,p),force=(pointer.down?3100:650)/Math.max(24,d);b.vx+=Math.cos(a)*force*dt;b.vy+=Math.sin(a)*force*dt;b.vx*=Math.pow(.98,dt);b.vy*=Math.pow(.98,dt);b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<-50)b.x=W+45;if(b.x>W+50)b.x=-45;if(b.y<-50)b.y=H+45;if(b.y>H+50)b.y=-45;if(d<p.r+b.r*.55){if(b.r<p.r*.89){s.mass+=b.r;points(Math.round(b.r*8),b.x,b.y);p.r=Math.min(85,p.r+b.r*.09);Object.assign(b,edge(),{r:rand(7,Math.max(46,p.r*1.25)),vx:rand(-65,65),vy:rand(-65,65)})}else if(damage(p,1.4)){p.r=Math.max(16,p.r*.86);p.x=450;p.y=250}}}status('MASS',`${Math.round(p.r)} · ${s.lives} lives`)},
+dt=>{const s=state,p=s.player;move(p,pointer,dt,pointer.down?3:7);for(const b of s.bodies){const d=distance(p,b),a=angle(b,p),force=(pointer.down?3100:650)/Math.max(24,d);b.vx+=Math.cos(a)*force*dt;b.vy+=Math.sin(a)*force*dt;b.vx*=Math.pow(.98,dt);b.vy*=Math.pow(.98,dt);b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<-50)b.x=W+45;if(b.x>W+50)b.x=-45;if(b.y<-50)b.y=H+45;if(b.y>H+50)b.y=-45;if(d<p.r+b.r*.55){if(b.r<p.r*.89){s.mass+=b.r;points(Math.round(b.r*8),b.x,b.y);p.r=Math.min(85,p.r+b.r*.09);Object.assign(b,edge(),{r:rand(7,Math.max(46,p.r*1.25)),vx:rand(-65,65),vy:rand(-65,65)})}else if(damage(p,1.4)){if(phase!=='playing')return;p.r=Math.max(16,p.r*.86);repositionAfterImpact(p,s.bodies);break}}}status('MASS',`${Math.round(p.r)} · ${s.lives} lives`)},
 ()=>{const p=state.player;for(const b of state.bodies){const c=b.r<p.r*.89?cyan:danger;ctx.save();ctx.globalAlpha=.25;line(b.x,b.y,b.x-b.vx*.2,b.y-b.vy*.2,c,b.r*.35);ctx.restore();circle(b.x,b.y,b.r,c);ring(b,b.r+4,c)}for(let i=0;i<5;i++){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(elapsed*(.7+i*.12));ctx.beginPath();ctx.ellipse(0,0,p.r+13+i*9,(p.r+13+i*9)*.67,0,0,TAU);ctx.strokeStyle=i%2?violet:cyan;ctx.globalAlpha=.65-i*.09;ctx.lineWidth=2;ctx.stroke();ctx.restore()}circle(p.x,p.y,p.r,'#1e2627');ring(p,p.r+2,'#6d7c8e',3);if(pointer.down)ring(p,p.r+68,cyan,2)},()=>{note('Gravity boost active while held.')});
 // 6 — Draw finite barriers that redirect real projectiles into an enemy core.
 arcadeGame('deadlock','Deadlock','Projectile strategy',45,'M3 5h18M8 2v6M4 15l16-6M5 21l14-9','Drag to draw reflective barriers. Reflect the enemy’s shots back into its core. Each wall has limited durability; protect your own core at the bottom.',
@@ -72,12 +134,55 @@ arcadeGame('spellsmith','Spellsmith','Gesture combat',60,'M12 2l2 7 7 3-7 2-2 8-
 ()=>{state.player=pos(450,390);state.boss={x:450,y:95,hp:100,max:100,level:1,type:0};state.gesture=null;state.magic=[];state.lives=4;state.cast=null;state.affinities=['bolt','ward','storm']},
 dt=>{const s=state,b=s.boss;if(!s.gesture)move(s.player,pointer,dt,6);b.x=450+Math.sin(elapsed*.85)*195;b.type=Math.floor(elapsed/6)%3;if(s.gesture&&distance(s.gesture.at(-1),pointer)>5)s.gesture.push({...pointer});if(s.spawn<=0){s.spawn=Math.max(.35,1.2-b.level*.12);for(let i=0;i<b.level+1;i++)s.magic.push(shot(b,{x:s.player.x+rand(-130,130),y:s.player.y},145+b.level*20))}s.magic=s.magic.filter(m=>{if(!fly(m,dt))return false;if(distance(m,s.player)<24){if(s.cast?.type==='ward'&&elapsed-s.cast.t<1.3){points(35,m.x,m.y);return false}damage();return false}return true});status('BOSS',`${Math.ceil(b.hp)} HP · ${s.lives} lives`);note(`Affinity: ${s.affinities[b.type].toUpperCase()} · Draw its matching glyph.`)},
 ()=>{const s=state,b=s.boss,p=s.player,c=[gold,cyan,violet][b.type];glow(b,38,c);for(let i=0;i<6;i++){const a=i*TAU/6+elapsed;diamond(b.x+Math.cos(a)*54,b.y+Math.sin(a)*42,6,c)}bar(b.x-55,b.y-63,110,7,b.hp/b.max,c);textAt(s.affinities[b.type].toUpperCase(),{x:b.x,y:b.y+75},c,18);for(const m of s.magic)shotDraw(m,danger);if(s.gesture){poly(s.gesture,c,5);for(const q of s.gesture.filter((_,i)=>i%4===0))circle(q.x,q.y,4,c)}if(s.cast&&elapsed-s.cast.t<1.3){const v=(elapsed-s.cast.t)/1.3;ctx.save();ctx.globalAlpha=1-v;if(s.cast.type==='ward')pulseAt(p,40+v*115,cyan);else if(s.cast.type==='bolt')line(p.x,p.y,b.x,b.y,gold,14*(1-v)+2);else for(let i=0;i<7;i++)line(p.x,p.y,b.x+Math.sin(i*2+v*12)*55,b.y+Math.cos(i*3)*40,violet,5);ctx.restore()}sage(p.x,p.y);ring(p,15,accent)},
-()=>{state.gesture=[{...pointer}]},()=>{const s=state;if(!s.gesture)return;const type=glyph(s.gesture),b=s.boss,match=type===s.affinities[b.type];s.gesture=null;if(s.cast&&elapsed-s.cast.t<.4)return;s.cast={type,t:elapsed};const amount=match?33:type==='ward'?8:14;b.hp-=amount;points(amount*5,b.x,b.y);if(type==='ward')s.magic=s.magic.filter(m=>distance(m,s.player)>145);if(b.hp<=0){points(500*b.level,b.x,b.y);b.level++;b.max=100+b.level*12;b.hp=b.max;burst(b.x,b.y,gold,50)}},()=>{state.gesture=null});
+()=>{if(state.cast&&elapsed-state.cast.t<.4){note('Sage is recovering from the last spell.');return}state.gesture=[{...pointer}]},()=>{const s=state;if(!s.gesture)return;const type=glyph(s.gesture),b=s.boss,match=type===s.affinities[b.type];s.gesture=null;s.cast={type,t:elapsed};const amount=match?33:type==='ward'?8:14;b.hp-=amount;points(amount*5,b.x,b.y);if(type==='ward')s.magic=s.magic.filter(m=>distance(m,s.player)>145);if(b.hp<=0){points(500*b.level,b.x,b.y);b.level++;b.max=100+b.level*12;b.hp=b.max;burst(b.x,b.y,gold,50)}},()=>{state.gesture=null});
 // 9 — Capacity planning and live failures, with distinct upgrade and repair decisions.
 const serverLocations=[pos(210,170),pos(450,170),pos(690,170),pos(210,350),pos(450,350),pos(690,350)];
+function failServer(node){
+    node.online=false;
+    node.health=0;
+    state.lives--;
+    playGameSound('damage');
+    burst(node.x,node.y,danger,30);
+    if(state.lives<=0)end('The system exceeded its outage budget.');
+}
 arcadeGame('architect','The Architect','Systems strategy',70,'M2 4h8v6H2zM14 4h8v6h-8zM8 15h8v7H8zM6 10v3h6v2M18 10v3h-6','Keep the distributed system online. Click a server to upgrade capacity or repair a failed node. Click the load balancer to redistribute traffic. Earn points for served requests; five overloads end the run.',
 ()=>{state.servers=serverLocations.map((p,i)=>({...p,cap:100,load:0,health:100,level:1,online:true,id:i}));state.cash=120;state.lives=5;state.route=0;state.requests=[];state.balancer=pos(450,42);state.traffic=0;state.throughput=0;state.failureAt=8;state.lastTick=0;state.player=pos(450,42)},
-dt=>{const s=state;move(s.player,pointer,dt,13);s.traffic=160+elapsed*8+Math.max(0,Math.sin(elapsed*.7))*190;if(elapsed>s.failureAt){s.failureAt=elapsed+rand(7,11);const live=s.servers.filter(n=>n.online);if(live.length){const n=live[Math.floor(rand(0,live.length))];n.online=false;n.health=0;burst(n.x,n.y,danger,30)}}const live=s.servers.filter(n=>n.online);let served=0;for(const n of s.servers){const share=s.route===1?n.cap/(live.reduce((a,b)=>a+b.cap,0)||1):1/Math.max(1,live.length);const target=n.online?s.traffic*share*(s.route===0?(n.id%2?1.36:.64):1):0;n.load+=(target-n.load)*dt*2;if(n.online){served+=Math.min(n.cap,n.load);if(n.load>n.cap*1.05)n.health-=dt*(n.load/n.cap-1)*34;else n.health=Math.min(100,n.health+dt*4);if(n.health<=0){n.online=false;damage(n,.1);burst(n.x,n.y,danger,35)}}}s.throughput=served;s.cash=Math.min(999,s.cash+served*dt*.025);if(phase==='playing'&&Math.floor(elapsed*4)>Math.floor((elapsed-dt)*4)){score+=Math.floor(served*.07);if(live.length)s.requests.push({...s.balancer,target:live[Math.floor(rand(0,live.length))],t:elapsed})}s.requests=s.requests.filter(q=>elapsed-q.t<.8);if(!live.length)end('All servers failed.');status('BUDGET',`$${Math.floor(s.cash)} · ${s.lives} SLO`);note(`${Math.round(served)} / ${Math.round(s.traffic)} req/s · ${s.route?'Capacity-weighted':'Round robin'} routing`)},
+dt=>{
+    const s=state;
+    move(s.player,pointer,dt,13);
+    s.traffic=160+elapsed*8+Math.max(0,Math.sin(elapsed*.7))*190;
+    let live=s.servers.filter(node=>node.online);
+    if(elapsed>s.failureAt&&live.length){
+        s.failureAt=elapsed+rand(7,11);
+        const node=live[Math.floor(rand(0,live.length))];
+        failServer(node);
+        live=live.filter(server=>server.online);
+    }
+    if(phase!=='playing')return;
+    const totalCapacity=live.reduce((sum,node)=>sum+node.cap,0);
+    let served=0;
+    for(const node of s.servers){
+        const share=s.route===1?node.cap/(totalCapacity||1):1/Math.max(1,live.length);
+        const target=node.online?s.traffic*share*(s.route===0?(node.id%2?1.36:.64):1):0;
+        node.load+=(target-node.load)*dt*2;
+        if(!node.online)continue;
+        if(node.load>node.cap*1.05)node.health-=dt*(node.load/node.cap-1)*34;
+        else node.health=Math.min(100,node.health+dt*4);
+        if(node.health<=0){failServer(node);if(phase!=='playing')return}
+        else served+=Math.min(node.cap,node.load);
+    }
+    live=live.filter(server=>server.online);
+    if(!live.length){end('All servers failed.');return}
+    s.throughput=served;
+    s.cash=Math.min(999,s.cash+served*dt*.025);
+    if(Math.floor(elapsed*4)>Math.floor((elapsed-dt)*4)){
+        score+=Math.floor(served*.07);
+        s.requests.push({...s.balancer,target:live[Math.floor(rand(0,live.length))],t:elapsed});
+    }
+    s.requests=s.requests.filter(request=>elapsed-request.t<.8);
+    status('BUDGET',`${Math.floor(s.cash)} · ${s.lives} SLO`);
+    note(`${Math.round(served)} / ${Math.round(s.traffic)} req/s · ${s.route?'Capacity-weighted':'Round robin'} routing`);
+},
 ()=>{const s=state;for(const n of s.servers){const c=n.online?n.load>n.cap?gold:accent:danger;line(s.balancer.x,s.balancer.y,n.x,n.y,n.online?'#b6c7ae':'#e1c0c0',2);ctx.fillStyle='#fff';ctx.fillRect(n.x-58,n.y-42,116,84);ctx.strokeStyle=c;ctx.lineWidth=3;ctx.strokeRect(n.x-58,n.y-42,116,84);textAt(n.online?`NODE ${n.id+1} / L${n.level}`:'OFFLINE',{x:n.x,y:n.y-19},c,12);bar(n.x-47,n.y-7,94,8,n.load/n.cap,c);bar(n.x-47,n.y+8,94,5,n.health/100,danger);textAt(n.online?`${Math.round(n.load)}/${n.cap} · $${45+n.level*15}`:'REPAIR $45',{x:n.x,y:n.y+29},c,11)}for(const q of s.requests){const t=(elapsed-q.t)/.8;circle(q.x+(q.target.x-q.x)*t,q.y+(q.target.y-q.y)*t,5,cyan)}circle(s.balancer.x,s.balancer.y,29,'#deead7',accent);textAt('LB',{x:s.balancer.x,y:s.balancer.y+5},accent,18);bar(190,460,520,8,s.throughput/Math.max(1,s.traffic),cyan)},
 ()=>{const s=state;if(distance(pointer,s.balancer)<45){s.route=1-s.route;burst(s.balancer.x,s.balancer.y,cyan,20);return}const n=s.servers.find(n=>Math.abs(n.x-pointer.x)<65&&Math.abs(n.y-pointer.y)<48);if(!n)return;const cost=n.online?45+n.level*15:45;if(s.cash<cost){note('Insufficient budget.');return}s.cash-=cost;if(n.online){n.cap+=65;n.level++;n.health=Math.min(100,n.health+40)}else{n.online=true;n.health=80;n.load=0}burst(n.x,n.y,accent,25);points(50,n.x,n.y)});
 // 10 — A boss tracks repetitive shot directions and changes its attack pattern.
@@ -91,7 +196,7 @@ arcadeGame('time-fracture','Time Fracture','Temporal puzzle',70,'M12 3a9 9 0 1 1
 ()=>{state.player=pos(120,250);state.anchor=pos(120,250);state.record=[];state.echo=null;state.rewind=-10;state.sample=0;state.level=1;state.switch=pos(250,380);state.shard=pos(780,250);state.lives=4},
 dt=>{const s=state,p=s.player;move(p,pointer,dt,8);s.sample+=dt;while(s.sample>=1/30){s.sample-=1/30;s.record.push({...p});if(s.record.length>120)s.record.shift()}const replay=s.echo?recordingAt(s.echo,elapsed-s.rewind):null;s.replay=replay&&elapsed-s.rewind<4?replay:null;s.open=[p,s.replay].filter(Boolean).some(q=>distance(q,s.switch)<46);const gate=450+Math.sin(elapsed*1.2)*50;if(!s.open&&Math.abs(p.x-gate)<14){if(damage(p,.9)){p.x=120;p.y=250}}if(s.open&&distance(p,s.shard)<36){points(600+s.level*120,s.shard.x,s.shard.y);s.level++;s.switch=pos(rand(130,300),rand(90,410));s.shard=pos(rand(710,820),rand(90,410));p.x=120;p.y=250;s.record=[];s.echo=null;burst(s.shard.x,s.shard.y,violet,35)}status('TIMELINE',`L${s.level} · ${s.lives} lives`);note(elapsed-s.rewind>4?'Rewind ready · Capture four seconds of movement.':'Echo is holding your past timeline.')},
 ()=>{const s=state,p=s.player,g=450+Math.sin(elapsed*1.2)*50;ctx.save();ctx.globalAlpha=.3;poly(s.record,cyan,3);ctx.restore();if(!s.open){line(g,0,g,H,danger,7);for(let i=0;i<10;i++)circle(g,(elapsed*120+i*60)%H,9,danger)}else{line(g,0,g,H,'#b7d4ae',3)}plate(s.switch,s.open,cyan);textAt('TIME SWITCH',{x:s.switch.x,y:s.switch.y+45},cyan,12);star(s.shard,25,violet);ring(s.shard,37,violet,3);if(s.replay)ghost(s.replay,cyan);player(p);if(elapsed-s.rewind<.45)pulseAt(p,30+(elapsed-s.rewind)*180,violet)},
-()=>{const s=state;if(s.record.length<10||elapsed-s.rewind<4)return;s.echo=s.record.slice();const first=s.echo[0];s.player.x=first.x;s.player.y=first.y;s.record=[];s.rewind=elapsed;burst(first.x,first.y,violet,35)});
+()=>{const s=state;if(s.record.length<10||elapsed-s.rewind<4)return;s.echo=s.record.slice();const first=s.echo[0];s.player.x=first.x;s.player.y=first.y;Object.assign(pointer,first);s.record=[];s.rewind=elapsed;burst(first.x,first.y,violet,35)});
 // 12 — A fresh randomized, connected maze with fog of war and roaming enemies.
 function mazeBuild(){const cols=15,rows=9,cells=Array.from({length:cols*rows},(_,i)=>({i,x:i%cols,y:Math.floor(i/cols),walls:[true,true,true,true],seen:false}));const stack=[cells[0]];cells[0].seen=true;while(stack.length){const c=stack.at(-1),options=[[0,-1],[1,0],[0,1],[-1,0]].map(([dx,dy],d)=>({x:c.x+dx,y:c.y+dy,d})).filter(q=>q.x>=0&&q.x<cols&&q.y>=0&&q.y<rows&&!cells[q.y*cols+q.x].seen);if(!options.length){stack.pop();continue}const q=options[Math.floor(rand(0,options.length))],n=cells[q.y*cols+q.x];c.walls[q.d]=false;n.walls[(q.d+2)%4]=false;n.seen=true;stack.push(n)}return{cells,cols,rows,size:52,ox:60,oy:16}}
 function mazeCenter(m,i){return{x:m.ox+(i%m.cols+.5)*m.size,y:m.oy+(Math.floor(i/m.cols)+.5)*m.size}}
@@ -108,9 +213,9 @@ const packetNodes=[pos(100,250),pos(300,110),pos(300,390),pos(500,110),pos(500,3
 const packetEdges=[[0,1],[0,2],[1,2],[1,3],[2,4],[3,4],[3,5],[4,6],[5,6],[5,7],[6,7],[1,4],[2,3],[3,6],[4,5]];
 arcadeGame('packet-rush','Packet Rush','Network routing',70,'M3 12h18M6 5v14M18 5v14M10 8l4 4-4 4','Click a connected node to route the highlighted packet toward its matching destination. Links have cooldowns and occasionally fail. Deliver before the packet expires; choose your path carefully.',
 ()=>{state.packet={node:0,goal:7,t:0,color:gold};state.links=packetEdges.map(([a,b])=>({a,b,ready:0,blocked:0}));state.lives=5;state.delivered=0;state.flight=null;state.nextFault=5;state.player=pos(100,250)},
-dt=>{const s=state,p=s.packet;move(s.player,pointer,dt,10);if(elapsed>s.nextFault){s.nextFault=elapsed+rand(3,6);const link=s.links[Math.floor(rand(0,s.links.length))];link.blocked=elapsed+4}if(s.flight&&elapsed-s.flight.t>.38){p.node=s.flight.to;s.flight=null;burst(packetNodes[p.node].x,packetNodes[p.node].y,p.color,8);if(p.node===p.goal){const bonus=Math.max(100,Math.floor((10-(elapsed-p.t))*65));points(350+bonus,packetNodes[p.node].x,packetNodes[p.node].y);s.delivered++;const from=p.goal;const goal=from===7?0:7;s.packet={node:from,goal,t:elapsed,color:s.delivered%2?cyan:gold}}}if(elapsed-s.packet.t>10){damage(packetNodes[s.packet.node],.1);s.packet.t=elapsed;s.packet.node=s.packet.goal===7?0:7;s.flight=null}status('PACKETS',`${s.delivered} sent · ${s.lives} lives`);note(`TTL ${(10-(elapsed-s.packet.t)).toFixed(1)}s · Blue links are available; red links are down.`)},
+dt=>{const s=state,p=s.packet;move(s.player,pointer,dt,10);if(elapsed>s.nextFault){s.nextFault=elapsed+rand(3,6);const link=s.links[Math.floor(rand(0,s.links.length))];link.blocked=elapsed+4}if(s.flight&&elapsed-s.flight.t>.38){p.node=s.flight.to;s.flight=null;burst(packetNodes[p.node].x,packetNodes[p.node].y,p.color,8);if(p.node===p.goal){const bonus=Math.max(100,Math.floor((10-(elapsed-p.t))*65));points(350+bonus,packetNodes[p.node].x,packetNodes[p.node].y);s.delivered++;const from=p.goal;const goal=from===7?0:7;s.packet={node:from,goal,t:elapsed,color:s.delivered%2?cyan:gold}}}if(elapsed-s.packet.t>10){damage(packetNodes[s.packet.node],.1);if(phase!=='playing')return;s.packet.t=elapsed;s.packet.node=s.packet.goal===7?0:7;s.flight=null}status('PACKETS',`${s.delivered} sent · ${s.lives} lives`);note(`TTL ${(10-(elapsed-s.packet.t)).toFixed(1)}s · Blue links are available; red links are down.`)},
 ()=>{const s=state,p=s.packet;for(const l of s.links){const a=packetNodes[l.a],b=packetNodes[l.b],color=l.blocked>elapsed?danger:l.ready>elapsed?gold:'#b0c7ad';line(a.x,a.y,b.x,b.y,color,l.blocked>elapsed?4:3);if(l.blocked>elapsed)textAt('×',{x:(a.x+b.x)/2,y:(a.y+b.y)/2},danger,20)}for(let i=0;i<packetNodes.length;i++){const q=packetNodes[i],active=i===p.node,goal=i===p.goal;circle(q.x,q.y,25,goal?'#e5d7b4':'#fff',goal?gold:active?cyan:accent);textAt(goal?'DEST':i===0?'A':i===7?'B':String(i),{x:q.x,y:q.y+5},goal?gold:dark,11);if(active)ring(q,32,cyan,4)}let q=packetNodes[p.node];if(s.flight){const a=packetNodes[s.flight.from],b=packetNodes[s.flight.to],t=clamp((elapsed-s.flight.t)/.38,0,1);q=pos(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)}diamond(q.x,q.y,11,p.color);bar(270,455,360,8,1-(elapsed-p.t)/10,p.color)},
-()=>{const s=state,p=s.packet;if(s.flight)return;const index=packetNodes.findIndex(q=>distance(q,pointer)<38);if(index<0)return;const l=s.links.find(l=>(l.a===p.node&&l.b===index)||(l.b===p.node&&l.a===index));if(!l||l.ready>elapsed||l.blocked>elapsed){burst(pointer.x,pointer.y,danger,8);return}l.ready=elapsed+1.6;s.flight={from:p.node,to:index,t:elapsed};points(20,pointer.x,pointer.y)});
+()=>{const s=state,p=s.packet;if(s.flight)return;const index=packetNodes.findIndex(q=>distance(q,pointer)<38);if(index<0)return;const l=s.links.find(l=>(l.a===p.node&&l.b===index)||(l.b===p.node&&l.a===index));if(!l||l.ready>elapsed||l.blocked>elapsed){burst(pointer.x,pointer.y,danger,8);return}l.ready=elapsed+1.6;s.flight={from:p.node,to:index,t:elapsed};burst(pointer.x,pointer.y,cyan,6)});
 // 14 — Ingredient recipes produce different attacks against elemental creatures.
 const ingredients=[{name:'EMBER',color:danger,x:250,y:445},{name:'FROST',color:cyan,x:450,y:445},{name:'THORN',color:'#708d65',x:650,y:445}];
 const recipes={'00':{name:'Fireball',color:danger,kind:'fire'},'01':{name:'Steam',color:violet,kind:'area'},'02':{name:'Bramble',color:gold,kind:'trap'},'11':{name:'Ice Lance',color:cyan,kind:'ice'},'12':{name:'Healing Bloom',color:'#708d65',kind:'heal'},'22':{name:'Familiar',color:'#708d65',kind:'pet'}};

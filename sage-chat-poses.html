@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Compare 20 poses for Pocket Sage beside the portfolio chat.">
+    <title>Pocket Sage · 20 chat poses</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="stylesheet" href="sage-chat-poses.css?v=21">
+    <style>
+        :root { color-scheme: light; --ink: #1c211c; --paper: #f6f6f2; --edge: #d9dcd4; --muted: #545d54; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 Outfit, system-ui, sans-serif; }
+        a, button { color: inherit; }
+        :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+        .page-width { width: min(1200px, calc(100% - 72px)); margin-inline: auto; }
+        header { min-height: 64px; border-bottom: 1px solid var(--edge); display: flex; justify-content: space-between; align-items: center; }
+        .wordmark { font-size: 1.65rem; font-weight: 800; letter-spacing: -.09em; text-decoration: none; }
+        .back { font-size: .88rem; font-weight: 620; text-underline-offset: 4px; }
+        .intro { padding: clamp(2rem, 5vw, 3.6rem) 0 1.4rem; }
+        h1, h2, p { margin: 0; }
+        h1 { font-size: clamp(2.3rem, 5.4vw, 4.6rem); line-height: 1; letter-spacing: -.065em; text-wrap: balance; }
+        .intro p { max-width: 60ch; margin-top: .85rem; color: var(--muted); }
+        .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 13px; }
+        .filters button { border: 1px solid var(--edge); border-radius: 999px; background: #fff; min-height: 37px; padding: 5px 13px; font: 620 .83rem Outfit, system-ui, sans-serif; cursor: pointer; }
+        .filters button:hover { border-color: var(--ink); }
+        .filters [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+        .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; padding-bottom: 3rem; }
+        .choice { display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; }
+        .choice[hidden] { display: none; }
+        .choice:has([aria-current="true"]) { border-color: #566453; }
+        .sample { display: grid; min-height: 153px; place-items: center; position: relative; isolation: isolate; background: radial-gradient(ellipse at center, #e0e5d9, #f0f0e9 70%); border-bottom: 1px solid var(--edge); }
+        .sample::before { content: ''; position: absolute; left: 16%; right: 16%; top: calc(50% + 52px); border-top: 1px solid #bdc1b6; }
+        .choice[data-group="broom"] .sample::before { inset-inline: 29%; top: calc(50% + 52px); height: 5px; border: 0; background: #2222; border-radius: 50%; filter: blur(2px); }
+        .sample-actor { position: relative; width: 84px; height: 115px; }
+        .choice-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .65rem; padding: .85rem .9rem; }
+        .choice h2 { font-size: 1.13rem; letter-spacing: -.04em; line-height: 1.16; }
+        .apply { display: inline-flex; gap: .55rem; align-items: center; min-height: 35px; padding: .25rem .6rem; border: 1px solid var(--edge); border-radius: 7px; font-size: .8rem; font-weight: 650; text-decoration: none; }
+        .apply:hover, .apply[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+        .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+        @media (max-width: 840px) {
+            .page-width { width: calc(100% - 36px); }
+            .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 580px) {
+            .page-width { width: calc(100% - 26px); }
+            .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .sample { min-height: 134px; }
+            .choice-copy { padding: .7rem; }
+            .choice h2 { font-size: 1rem; }
+        }
+    </style>
+    <script type="module">
+        import { applySageChatPose, getSageChatPose, sageChatPoseGroups, sageChatPoses } from './sage-chat-poses.js?v=20';
+
+        const current = getSageChatPose();
+        const template = document.getElementById('pose-preview');
+        const cards = document.getElementById('pose-choices');
+        const filters = document.querySelector('.filters');
+        const status = document.getElementById('pose-count');
+
+        for (const pose of sageChatPoses) {
+            const card = template.content.firstElementChild.cloneNode(true);
+            card.dataset.choice = pose.id;
+            card.dataset.group = pose.group;
+            applySageChatPose(card.querySelector('.sample-actor'), pose.id);
+            card.querySelector('h2').textContent = pose.name;
+            const link = card.querySelector('.apply');
+            link.href = 'index.html?sage-pose=' + encodeURIComponent(pose.id) + '#home';
+            if (pose.id === current) {
+                link.setAttribute('aria-current', 'true');
+                link.firstElementChild.textContent = 'Current pose';
+            }
+            link.setAttribute('aria-label', (pose.id === current ? 'Preview ' : 'Use ') + pose.name);
+            cards.appendChild(card);
+        }
+
+        for (const [group, name] of Object.entries({ all: 'All ' + sageChatPoses.length, ...sageChatPoseGroups })) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.group = group;
+            button.textContent = name;
+            button.setAttribute('aria-pressed', String(group === 'all'));
+            filters.appendChild(button);
+        }
+
+        filters.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button || button.getAttribute('aria-pressed') === 'true') return;
+            for (const filter of filters.children) filter.setAttribute('aria-pressed', String(filter === button));
+            const group = button.dataset.group;
+            let count = 0;
+            for (const card of cards.children) {
+                card.hidden = group !== 'all' && card.dataset.group !== group;
+                if (!card.hidden) count++;
+            }
+            status.textContent = count + ' poses shown';
+        });
+    </script>
+</head>
+<body>
+    <header class="page-width">
+        <a class="wordmark" href="index.html#home" aria-label="Thivakar’s portfolio">TS.</a>
+        <a class="back" href="index.html#home">Back to portfolio <span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="page-width">
+        <div class="intro">
+            <h1>20 poses for Pocket Sage</h1>
+            <p>Compare grounded, takeoff, and broom poses. Your choice appears beside the chat and stays still until you interact with Sage.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter poses"></div>
+        <p class="sr-only" id="pose-count" role="status"></p>
+        <div class="choices" id="pose-choices"></div>
+        <template id="pose-preview">
+            <article class="choice">
+                <div class="sample" aria-hidden="true">
+                    <div class="sample-actor"><span class="sage-dock-pose-art"></span></div>
+                </div>
+                <div class="choice-copy">
+                    <h2></h2>
+                    <a class="apply"><span>Use this pose</span><span aria-hidden="true">↗</span></a>
+                </div>
+            </article>
+        </template>
+    </main>
+</body>
+</html>

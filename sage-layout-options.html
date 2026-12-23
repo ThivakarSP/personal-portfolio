@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pocket Sage · Landing layout options</title>
+    <link rel="icon" href="favicon.svg">
+    <style>
+        :root { color-scheme:light; --page:#f4f3f0; --panel:#fff; --ink:#20201f; --muted:#61605b; --line:#dad8d2; }
+        *, *::before, *::after { box-sizing:border-box; }
+        body { margin:0; background:var(--page); color:var(--ink); font:16px/1.5 Outfit,system-ui,sans-serif; }
+        main, header { width:min(1340px,calc(100% - 64px)); margin:auto; }
+        header { display:flex; align-items:center; justify-content:space-between; min-height:72px; border-bottom:1px solid var(--line); }
+        header strong { font-size:1.4rem; letter-spacing:-.09em; }
+        a { color:inherit; }
+        a:focus-visible, summary:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
+        .intro { padding:clamp(32px,6vw,80px) 0 29px; }
+        h1,h2,h3,p { margin:0; }
+        h1 { font-size:clamp(2.25rem,5.3vw,4.5rem); letter-spacing:-.065em; line-height:1.03; text-wrap:balance; }
+        .intro p { color:var(--muted); margin-top:15px; max-width:61ch; }
+        .options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:56px; }
+        .option { min-width:0; background:var(--panel); padding:17px; border:1px solid var(--line); border-radius:21px; }
+        .option > h2 { font-size:1.35rem; letter-spacing:-.04em; }
+        .option > p { color:var(--muted); font-size:.9rem; margin:5px 0 17px; }
+        .preview { min-height:375px; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+        .preview h3 { font-size:1.38rem; line-height:1.12; letter-spacing:-.045em; }
+        .preview p { font-size:.875rem; }
+        .sage-portrait { display:block; object-fit:contain; flex:none; }
+        .action { display:inline-flex; align-items:center; justify-content:center; min-height:42px; width:fit-content; padding:7px 13px; border-radius:8px; background:var(--ink); color:var(--panel); font-size:.825rem; font-weight:700; text-decoration:none; }
+        .action:hover { opacity:.82; }
+
+        .desk { background:#f6f5f2; border:1px solid #ddd9cf; padding:18px; }
+        .desk-head { display:flex; align-items:center; gap:10px; padding-bottom:14px; border-bottom:1px solid #ddd9cf; }
+        .desk .sage-portrait { width:52px; height:54px; background:#e9e6dc; border-radius:10px; }
+        .desk-head p { color:#5d5a51; margin-top:3px; }
+        .desk-body { padding:16px 0; display:grid; gap:9px; }
+        .desk details { border:1px solid #d8d4c9; border-radius:9px; background:#fff; padding:9px 10px; }
+        .desk details p { padding-top:9px; color:#5d5a51; }
+        summary { cursor:pointer; font-weight:650; font-size:.86rem; }
+        .desk .action { margin-top:auto; }
+
+        .lounge { padding:17px; background:radial-gradient(ellipse at 58% 21%,#414340,#252625 62%,#1c1d1c); color:#f4f3ed; }
+        .lounge-scene { height:177px; display:grid; place-items:center; margin-bottom:15px; border-bottom:1px solid #ffffff29; }
+        .lounge .sage-portrait { width:160px; height:163px; filter:drop-shadow(0 12px 16px #0009); }
+        .lounge p { margin:7px 0 15px; color:#dedfd7; }
+        .lounge-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+        .lounge .action { background:#f1efe7; color:#242724; }
+        .lounge .quieter { background:none; color:#f1efe7; border:1px solid #ffffff45; }
+
+        .directory { padding:16px; border:1px solid #d8d7d1; background:#eeeee9; }
+        .directory-head { display:flex; justify-content:space-between; align-items:center; gap:9px; padding:2px 3px 9px; }
+        .directory .sage-portrait { width:65px; height:72px; }
+        .directory-head p { margin-top:5px; color:#5d5e56; }
+        .directory-links { display:grid; gap:7px; margin:8px 0 13px; }
+        .directory-links a { border:1px solid #d6d7cb; padding:9px 10px; min-height:45px; border-radius:7px; display:flex; gap:8px; align-items:center; justify-content:space-between; background:#fafaf6; text-decoration:none; font-size:.875rem; font-weight:650; }
+        .directory-links a:hover { background:#e0e3da; }
+        .directory .action { margin-top:auto; }
+
+        @media (max-width:990px) { .options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media (max-width:660px) { main,header { width:calc(100% - 32px); } .options { grid-template-columns:minmax(0,1fr); } .option { padding:14px; } }
+    </style>
+</head>
+<body>
+    <header><strong>TS.</strong><a href="index.html#home">Back to portfolio</a></header>
+    <main>
+        <div class="intro">
+            <h1>Layout options for Pocket Sage</h1>
+            <p>Compare three designs for the right side of the landing page. Each gives Sage a single home and a different way to help visitors find their bearings.</p>
+        </div>
+        <div class="options">
+            <article class="option">
+                <h2>Conversation desk</h2>
+                <p>A quiet layout for visitors who arrive with a question.</p>
+                <div class="preview desk">
+                    <div class="desk-head">
+                        <img class="sage-portrait" src="sage-pixel.png" alt="" width="52" height="54">
+                        <div><h3>Pocket Sage</h3><p>Ask about Thivakar’s work.</p></div>
+                    </div>
+                    <div class="desk-body">
+                        <details open><summary>What does Thivakar build?</summary><p>His portfolio covers distributed systems, cloud infrastructure, and AI integrations.</p></details>
+                        <details><summary>Where should I start?</summary><p>The projects section includes architecture diagrams and case studies.</p></details>
+                    </div>
+                    <a class="action" href="index.html#rag-input">Open the portfolio chat ↗</a>
+                </div>
+            </article>
+            <article class="option">
+                <h2>Guide lounge</h2>
+                <p>A character-led greeting for visitors who want a tour.</p>
+                <div class="preview lounge">
+                    <div class="lounge-scene"><img class="sage-portrait" src="sage-pixel.png" alt="" width="160" height="163"></div>
+                    <h3>Want me to show you around?</h3>
+                    <p>I’ll take you through Thivakar’s background, projects, and skills.</p>
+                    <div class="lounge-actions"><a class="action" href="index.html?tour=1">Start guided tour</a><a class="action quieter" href="index.html#projects">Explore solo</a></div>
+                </div>
+            </article>
+            <article class="option">
+                <h2>Portfolio directory</h2>
+                <p>A navigation-first layout for visitors with somewhere to go.</p>
+                <div class="preview directory">
+                    <div class="directory-head">
+                        <div><h3>Where to first?</h3><p>Sage can help you find what you’re looking for.</p></div>
+                        <img class="sage-portrait" src="sage-pixel.png" alt="" width="65" height="72">
+                    </div>
+                    <div class="directory-links">
+                        <a href="index.html#projects">Projects and case studies <span aria-hidden="true">→</span></a>
+                        <a href="index.html#tech">Tools and tech stack <span aria-hidden="true">→</span></a>
+                        <a href="index.html#contact">Get in touch <span aria-hidden="true">→</span></a>
+                    </div>
+                    <a class="action" href="index.html?tour=1">Show me around ↗</a>
+                </div>
+            </article>
+        </div>
+    </main>
+</body>
+</html>

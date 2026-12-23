@@ -1,0 +1,61 @@
+/* Parked art uses the original sprite sheets, with no running animation. */
+[data-dock-pose] {
+    --dock-art: url('./sage-launch.png');
+    --dock-art-size: 400% 100%;
+    --dock-frame-x: 33.333%;
+    --dock-frame-y: 0%;
+    --dock-art-width: 100%;
+    --dock-art-height: 100%;
+}
+
+[data-dock-frame="0"],
+[data-dock-frame="4"] { --dock-frame-x: 0%; }
+[data-dock-frame="1"],
+[data-dock-frame="5"] { --dock-frame-x: 33.333%; }
+[data-dock-frame="2"],
+[data-dock-frame="6"] { --dock-frame-x: 66.667%; }
+[data-dock-frame="3"],
+[data-dock-frame="7"] { --dock-frame-x: 100%; }
+[data-dock-frame="4"],
+[data-dock-frame="5"],
+[data-dock-frame="6"],
+[data-dock-frame="7"] { --dock-frame-y: 100%; }
+
+[data-dock-mirror] { --dock-facing: -1; }
+[data-dock-art="launch"][data-dock-frame="2"] {
+    --dock-clip: inset(0 6% 0 0);
+}
+[data-dock-art="run"] { --dock-art: url('./sage-run.png'); }
+
+[data-dock-art="turn"] {
+    --dock-art: url('./sage-turnaround.png');
+    --dock-art-size: 400% 200%;
+    --dock-art-width: 91.3%;
+}
+[data-dock-art="hover-turn"] {
+    --dock-art: url('./sage-hover-turnaround.png');
+    --dock-art-size: 400% 200%;
+    --dock-art-width: 91.3%;
+}
+
+[data-dock-art="hover"],
+[data-dock-art="flight"],
+[data-dock-art="broom"] {
+    --dock-art: url('./sage-hover.png');
+    --dock-art-size: 100% 100%;
+    --dock-art-width: 172.6%;
+    --dock-art-height: 84%;
+}
+[data-dock-art="flight"] { --dock-art: url('./sage-flight.png'); }
+[data-dock-art="broom"] { --dock-art: url('./sage-broom.png'); }
+
+.sage-dock-pose-art {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--dock-art-width);
+    height: var(--dock-art-height);
+    transform: translate(-50%, -50%) scaleX(var(--dock-facing, 1));
+    background: var(--dock-art) var(--dock-frame-x) var(--dock-frame-y) / var(--dock-art-size) no-repeat;
+    clip-path: var(--dock-clip, none);
+}

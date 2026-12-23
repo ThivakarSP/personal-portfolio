@@ -2,13 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="This page does not exist. Return to Thivakar’s portfolio or explore the Sage Arcade.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>404 | Thivakar S P</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/pocket-sage.css?v=portrait2">
+    <link rel="stylesheet" href="/pocket-sage.css?v=cursor5">
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -90,6 +93,9 @@
             opacity: 0.85;
             transform: translateY(-2px);
         }
+        h1 { text-wrap: balance; }
+        body.dark-mode { color-scheme: dark; }
+        @media (prefers-reduced-motion: reduce) { body { transition: none; } }
     </style>
 </head>
 <body>
@@ -116,6 +122,6 @@
         })();
     </script>
     <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
-    <script type="module" src="/pocket-sage.js?v=portrait2"></script>
+    <script type="module" src="/pocket-sage.js?v=chat-limit"></script>
 </body>
 </html>
