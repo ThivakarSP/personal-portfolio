@@ -229,7 +229,7 @@ import './sage-audio.js?v=flight-cues';
     const loungeTour = lounge?.querySelector('.sage-lounge-tour');
     const loungeTourLabel = loungeTour?.querySelector('.sage-lounge-tour-label');
     const companionInvite = hasLounge ? document.querySelector('.sage-companion-invite') : null;
-    const companionQuestion = companionInvite?.querySelector('#sage-companion-question');
+    const companionLine = companionInvite?.querySelector('.sage-companion-line');
     const companionJoin = companionInvite?.querySelector('[data-sage-companion="join"]');
     const openFromHome = (!location.hash || location.hash === '#home') &&
         new URLSearchParams(location.search).get('tour') !== '1';
@@ -1898,6 +1898,23 @@ import './sage-audio.js?v=flight-cues';
         chatRateNoticeTimer = setTimeout(clearChatRateNotice, wait);
     }
 
+    function appendReplyText(element, text) {
+        const portfolioUrl = /https:\/\/(?:www\.linkedin\.com\/in\/thivakarparthiban|leetcode\.com\/u\/Thivakar_Parthiban|github\.com\/ThivakarSP(?:\/[\w-]+)?)\/?(?![\w/-])/gi;
+        let end = 0;
+        for (const match of text.matchAll(portfolioUrl)) {
+            element.append(text.slice(end, match.index));
+            const link = document.createElement('a');
+            link.className = 'rag-reply-link';
+            link.href = match[0];
+            link.textContent = match[0];
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            element.append(link);
+            end = match.index + match[0].length;
+        }
+        element.append(text.slice(end));
+    }
+
     function createMessageBubble(role, text, options = {}) {
         const wrap = document.createElement('div');
         wrap.className = role === 'user' ? 'rag-message-wrap user' : 'rag-message-wrap';
@@ -1913,11 +1930,12 @@ import './sage-audio.js?v=flight-cues';
                 const chunk = document.createElement('span');
                 chunk.className = 'rag-reply-chunk';
                 chunk.style.animationDelay = `${start / groupSize * 45}ms`;
-                chunk.textContent = words.slice(start, start + groupSize).join('');
+                appendReplyText(chunk, words.slice(start, start + groupSize).join(''));
                 bubbleEl.appendChild(chunk);
             }
         } else if (text) {
-            bubbleEl.textContent = text;
+            if (role === 'ai') appendReplyText(bubbleEl, text);
+            else bubbleEl.textContent = text;
         }
 
         if (typeof options.onRetry === 'function') {
@@ -1948,9 +1966,9 @@ import './sage-audio.js?v=flight-cues';
         if (typeof companionInvite?.showModal !== 'function' || companionInvite.open || !openFromHome ||
             (location.hash && location.hash !== '#home') || companionChoice !== null || welcomeActive ||
             isRested || isDrawerOpen || tourActive || isReducedMotion()) return;
-        companionQuestion.textContent = supportsDesktopHints()
-            ? 'Want me to fly alongside you?'
-            : 'Want to see me take a quick flight?';
+        companionLine.textContent = supportsDesktopHints()
+            ? 'Can I come along?'
+            : 'Want to see me fly?';
         companionInvite.showModal();
     }
 

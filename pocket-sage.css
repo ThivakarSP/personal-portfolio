@@ -1128,12 +1128,66 @@ body.dark-mode .sage-lounge {
 }
 .sage-companion-invite[open] { animation: sage-companion-appear .24s ease-out both; }
 .sage-companion-invite::backdrop { background: #0005; backdrop-filter: blur(3px); }
-.sage-companion-name { margin: 0 0 .55rem; font-size: .83rem; font-weight: 650; }
-.sage-companion-invite h2 { margin: 0 0 1rem; font-size: clamp(1.55rem, 5vw, 2.15rem); line-height: 1.1; }
+body:has(.sage-companion-invite[open]) #sage-follower { visibility: hidden; }
+.sage-companion-greeting {
+    display: grid;
+    grid-template-columns: clamp(3.8rem, 24vw, 6.25rem) minmax(0, 1fr);
+    align-items: center;
+    gap: .8rem;
+    margin-bottom: 1.1rem;
+}
+.sage-companion-portrait {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--sage-accent) 30%, var(--bg)), transparent 72%);
+}
+.sage-companion-invite .sage-companion-portrait img {
+    width: 100%;
+    height: auto;
+    filter: none !important;
+    transform-origin: 50% 83%;
+}
+.sage-companion-speech {
+    --speech-edge: color-mix(in srgb, var(--text-main) 20%, var(--bg));
+    position: relative;
+    border: 1px solid var(--speech-edge);
+    border-radius: 14px;
+    padding: .65rem .85rem;
+    background: var(--bg);
+}
+.sage-companion-speech::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: .6rem;
+    height: .6rem;
+    background: inherit;
+    border-left: 1px solid var(--speech-edge);
+    border-bottom: 1px solid var(--speech-edge);
+    transform: translate(-55%, -50%) rotate(45deg);
+}
+.sage-companion-name { margin: 0 0 .35rem; font-size: .8rem; font-weight: 650; }
+.sage-companion-invite h2 { margin: 0; font-size: clamp(1.2rem, 4.7vw, 1.65rem); line-height: 1.17; }
 @keyframes sage-companion-appear {
     from { opacity: 0; transform: translateY(8px) scale(.98); }
     to { opacity: 1; transform: none; }
 }
+@media (prefers-reduced-motion: no-preference) {
+    .sage-companion-invite[open] .sage-companion-portrait img { animation: sage-companion-greet .95s .05s both; }
+    .sage-companion-invite[open] .sage-companion-speech { animation: sage-companion-appear .26s .25s ease-out both; }
+    .sage-companion-invite[open] .sage-companion-line { animation: sage-companion-speak .23s .52s ease-out both; }
+}
+@keyframes sage-companion-greet {
+    0% { opacity: 0; transform: translateY(16px) scale(.82) rotate(-9deg); }
+    36% { opacity: 1; transform: translateY(-5px) scale(1.03) rotate(4deg); animation-timing-function: ease-out; }
+    56% { transform: translateY(0) scale(1) rotate(0); }
+    72% { transform: translateY(2px) rotate(5deg); }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes sage-companion-speak { from { opacity: 0; } to { opacity: 1; } }
 .sage-companion-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .sage-companion-actions button {
     min-height: 44px;
@@ -1152,6 +1206,7 @@ body.dark-mode .sage-lounge {
 .sage-companion-actions [data-sage-companion="solo"]:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sage-companion-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .sage-companion-actions [data-sage-companion="join"]:focus-visible { outline-color: var(--text-main); }
+.rag-reply-link { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
 .sage-chat-room {
     margin-top: .9rem;
     border: 1px solid var(--lounge-edge);
