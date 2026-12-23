@@ -3051,7 +3051,7 @@
 
                         <div class="hero-cta-group fade-in-up delay-400">
                             <a href="#projects" class="btn-ghost" style="margin-left: 0;">See My Work</a>
-                            <a href="SDE_Resume.pdf" class="btn-cta" download>Download Resume <span
+                            <a href="SDE_Resume.pdf" class="btn-cta" download="Thivakar_Resume.pdf">Download Resume <span
                                     class="icon" aria-hidden="true">↓</span></a>
                         </div>
                     </div>
@@ -3880,10 +3880,9 @@
                             <span class="tag-pill tag-orange">Anti-Fraud Heuristics</span>
                         </div>
                         <div class="dossier-actions">
-                            <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer"
+                            <a href="https://github.com/ThivakarSP/booking-middleware-platform" target="_blank" rel="noopener noreferrer"
                                 class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
                                 Spec ↗</a>
-                            <a href="project-detail.html#architecture" class="btn-action btn-action-ghost">Architecture Flow ↗</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
@@ -3915,53 +3914,45 @@
                 <div class="dossier-item">
                     <div class="dossier-index">
                         <span>// 02</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> STREAM</div>
+                        <div class="live-beacon"><span class="live-beacon-dot"></span> RATE LIMIT</div>
                     </div>
                     <div class="dossier-main">
-                        <div class="dossier-category">Event Streaming &bull; Distributed Queues</div>
-                        <h3>Distributed Rate Limiter &amp; Notification Engine</h3>
-                        <p class="dossier-desc">A high-performance backend ecosystem with a distributed rate-limiting
-                            microservice using Redis Lua scripts. Features an async event-driven fanout engine using Go
-                            and Kafka for processing high-volume alerts across email, SMS, and push.</p>
+                        <div class="dossier-category">Distributed Systems &bull; API Protection</div>
+                        <h3>Distributed Dual-Cache Rate Limiter</h3>
+                        <p class="dossier-desc">A Go rate-limiting service that protects distributed APIs using Ristretto
+                            in-memory caching and atomic Redis Lua scripts. PostgreSQL-backed rules can be updated
+                            across instances in real time, with configurable outage fallbacks.</p>
                         <div class="dossier-tags">
                             <span class="tag-pill tag-cyan"><i class="devicon-go-original-wordmark"></i> Go
                                 Engine</span>
-                            <span class="tag-pill tag-orange"><i class="devicon-apachekafka-original"></i> Kafka
-                                Streaming</span>
                             <span class="tag-pill tag-amber"><i class="devicon-redis-plain"></i> Redis Lua</span>
-                            <span class="tag-pill tag-violet">Token Bucket</span>
+                            <span class="tag-pill tag-orange"><i class="devicon-postgresql-plain"></i> PostgreSQL</span>
+                            <span class="tag-pill tag-violet">Ristretto / gRPC</span>
                         </div>
                         <div class="dossier-actions">
-                            <a href="project-detail.html" class="btn-action btn-action-primary">Case Study Blueprint
-                                &#8594;</a>
-                            <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer"
-                                class="btn-action btn-action-ghost"><i class="devicon-github-original"></i> GitHub
-                                &#8599;</a>
-                            <a href="project-detail.html#live-simulator" class="btn-action btn-action-ghost">Live Demo
-                                &#8599;</a>
+                            <a href="https://github.com/ThivakarSP/distributed-dual-cache-rate-limiter" target="_blank" rel="noopener noreferrer"
+                                class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
+                                Repository &#8599;</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
-                            <span>Event Fanout Pipeline</span>
-                            <span class="status">&bull; 10,000+ Alerts / Day</span>
+                            <span>Dual-Cache Request Pipeline</span>
+                            <span class="status">&bull; Atomic Limits</span>
                         </div>
                         <div class="pipeline-flow">
-                            <div class="pipe-node">Ingest Event</div>
+                            <div class="pipe-node">API Gateway</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Lua Token Bucket</div>
+                            <div class="pipe-node">Ristretto L1</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Kafka Partition</div>
+                            <div class="pipe-node">Redis Lua L2</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Multi-Worker</div>
+                            <div class="pipe-node">Allow / Deny</div>
                         </div>
                         <div class="pipeline-specs">
-                            <div class="spec-item"><span class="spec-label">Fanout</span><span
-                                    class="spec-val">Email/SMS/Push</span></div>
-                            <div class="spec-item"><span class="spec-label">Rate Limit</span><span
-                                    class="spec-val">Sub-ms Redis</span></div>
-                            <div class="spec-item"><span class="spec-label">Idempotency</span><span
-                                    class="spec-val">100% Strict</span></div>
+                            <div class="spec-item"><span class="spec-label">Algorithms</span><span class="spec-val">4 Policies</span></div>
+                            <div class="spec-item"><span class="spec-label">Rules</span><span class="spec-val">Hot Reload</span></div>
+                            <div class="spec-item"><span class="spec-label">Fallback</span><span class="spec-val">Open / Closed</span></div>
                         </div>
                     </div>
                 </div>
@@ -3970,47 +3961,45 @@
                 <div class="dossier-item">
                     <div class="dossier-index">
                         <span>// 03</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> SECURE</div>
+                        <div class="live-beacon"><span class="live-beacon-dot"></span> STREAM</div>
                     </div>
                     <div class="dossier-main">
-                        <div class="dossier-category">Compilers &bull; Binary Security</div>
-                        <h3>LLVM Compile-Time Obfuscator</h3>
-                        <p class="dossier-desc">An advanced compiler toolchain that hardens application binaries against
-                            reverse engineering. Alters program structural logic at compile time via control flow
-                            flattening and instruction substitution with zero runtime penalties.</p>
+                        <div class="dossier-category">Event Streaming &bull; Distributed Queues</div>
+                        <h3>Async Notification Fanout Engine</h3>
+                        <p class="dossier-desc">An event-driven Go backend that fans out business events into email, SMS,
+                            and push notifications. Kafka decouples ingestion, Redis suppresses duplicate events,
+                            PostgreSQL stores recipient preferences, and Asynq handles rate-limited delivery.</p>
                         <div class="dossier-tags">
-                            <span class="tag-pill tag-violet"><i class="devicon-cplusplus-plain"></i> C++ 20</span>
-                            <span class="tag-pill tag-cyan"><i class="devicon-llvm-plain"></i> LLVM IR Pass</span>
-                            <span class="tag-pill tag-emerald">Control Flow Flattening</span>
-                            <span class="tag-pill tag-amber">Anti-Decompiler</span>
+                            <span class="tag-pill tag-cyan"><i class="devicon-go-original-wordmark"></i> Go</span>
+                            <span class="tag-pill tag-orange"><i class="devicon-apachekafka-original"></i> Kafka</span>
+                            <span class="tag-pill tag-amber"><i class="devicon-redis-plain"></i> Redis / Asynq</span>
+                            <span class="tag-pill tag-emerald"><i class="devicon-postgresql-plain"></i> PostgreSQL</span>
                         </div>
                         <div class="dossier-actions">
-                            <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer"
+                            <a href="https://github.com/ThivakarSP/async-notification-fanout-engine" target="_blank" rel="noopener noreferrer"
                                 class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
                                 Repository ↗</a>
+                            <a href="project-detail.html?id=notification-fanout" class="btn-action btn-action-ghost">Case Study ↗</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
-                            <span>Compiler Pass Pipeline</span>
-                            <span class="status">&bull; Zero JIT Penalty</span>
+                            <span>Event Fanout Pipeline</span>
+                            <span class="status">&bull; Async Delivery</span>
                         </div>
                         <div class="pipeline-flow">
-                            <div class="pipe-node">Clang AST</div>
+                            <div class="pipe-node">Ingest Event</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">LLVM IR Graph</div>
+                            <div class="pipe-node">Redis Dedup</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">State Dispatcher</div>
+                            <div class="pipe-node">Kafka Event Bus</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Hardened ASM</div>
+                            <div class="pipe-node">Asynq Delivery</div>
                         </div>
                         <div class="pipeline-specs">
-                            <div class="spec-item"><span class="spec-label">Target</span><span class="spec-val">x86_64 /
-                                    ARM</span></div>
-                            <div class="spec-item"><span class="spec-label">Complexity</span><span class="spec-val">O(N)
-                                    Flatten</span></div>
-                            <div class="spec-item"><span class="spec-label">Resistance</span><span class="spec-val">IDA
-                                    / Ghidra</span></div>
+                            <div class="spec-item"><span class="spec-label">Channels</span><span class="spec-val">Email/SMS/Push</span></div>
+                            <div class="spec-item"><span class="spec-label">Dedup Window</span><span class="spec-val">24 Hours</span></div>
+                            <div class="spec-item"><span class="spec-label">Observability</span><span class="spec-val">Prometheus</span></div>
                         </div>
                     </div>
                 </div>
@@ -5207,7 +5196,7 @@
         }
     </script>
 
-    <script type="module" src="/pocket-sage.js?v=tour-caption"></script>
+    <script type="module" src="/pocket-sage.js?v=resume-download"></script>
 
     <!-- Floating Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Section navigation">

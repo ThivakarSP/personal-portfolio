@@ -532,17 +532,17 @@
     <header class="case-hero">
         <div class="case-category-tag">
             <span class="status-dot"></span>
-            <span>DISTRIBUTED SYSTEMS &bull; EVENT STREAMING &bull; PRODUCTION ACTIVE</span>
+            <span>DISTRIBUTED SYSTEMS &bull; EVENT STREAMING</span>
         </div>
         <h1 class="case-title">Async Notification Fanout Engine</h1>
         <p class="case-subtitle">
-            A fault-tolerant distributed fanout system engineered in Go, Kafka, PostgreSQL, and Redis capable of processing 10,000+ daily alerts across email, SMS, and push notification channels with strict idempotency and zero duplicate transmissions.
+            An asynchronous notification engine built with Go, Kafka, PostgreSQL, Redis, and Asynq. It ingests business events, checks recipient preferences, and queues email, SMS, and push notifications with deduplication and rate limiting.
         </p>
 
         <!-- Action Suite: GitHub, Live Demo, Docs -->
         <div class="case-actions-bar">
-            <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer" class="action-btn action-primary">
-                View GitHub Profile &#8599;
+            <a href="https://github.com/ThivakarSP/async-notification-fanout-engine" target="_blank" rel="noopener noreferrer" class="action-btn action-primary">
+                View GitHub Repository &#8599;
             </a>
             <a href="#live-simulator" class="action-btn action-outline">
                 Live Terminal Sandbox &#8595;
@@ -555,19 +555,19 @@
         <!-- Metrics Grid -->
         <div class="case-metrics-grid">
             <div class="metric-cell">
-                <span class="metric-label">Daily Throughput</span>
-                <span class="metric-val">10,000+</span>
-                <span class="metric-sub">Alerts Dispatched Daily</span>
+                <span class="metric-label">Delivery Channels</span>
+                <span class="metric-val">3</span>
+                <span class="metric-sub">Email, SMS &amp; Push</span>
             </div>
             <div class="metric-cell">
-                <span class="metric-label">P99 Latency</span>
-                <span class="metric-val">&lt; 12ms</span>
-                <span class="metric-sub">Ingest to Kafka Pipeline</span>
+                <span class="metric-label">Ingestion Target</span>
+                <span class="metric-val">&lt; 10ms</span>
+                <span class="metric-sub">Documented API Target</span>
             </div>
             <div class="metric-cell">
-                <span class="metric-label">Idempotency Guarantee</span>
-                <span class="metric-val">100.0%</span>
-                <span class="metric-sub">Zero Duplicate Alerts</span>
+                <span class="metric-label">Deduplication Window</span>
+                <span class="metric-val">24h</span>
+                <span class="metric-sub">Redis SETNX</span>
             </div>
             <div class="metric-cell">
                 <span class="metric-label">Architecture</span>
@@ -594,9 +594,9 @@
                 The objective was to design a completely decoupled event ingestion and worker fanout pipeline that guarantees:
             </p>
             <ul style="margin-left: 1.5rem; color: var(--text-dim); margin-bottom: 1.5rem; line-height: 1.8;">
-                <li><strong>Strict Sub-Millisecond Ingestion:</strong> Ingest API endpoints must respond in under 12ms without waiting on downstream delivery.</li>
-                <li><strong>Absolute Idempotency:</strong> Duplicate event emissions from upstream clients must never result in duplicate emails or SMS messages.</li>
-                <li><strong>Dead-Letter Queue (DLQ) &amp; Graceful Retry:</strong> Transient provider failures must back off exponentially before dropping to an inspection queue.</li>
+                <li><strong>Fast Ingestion:</strong> Accept events without waiting for downstream delivery.</li>
+                <li><strong>Idempotency:</strong> Suppress repeated event keys within a 24-hour window.</li>
+                <li><strong>Fault-Tolerant Queueing:</strong> Rate limit and retry delivery jobs with Asynq.</li>
             </ul>
         </section>
 
@@ -608,24 +608,24 @@
                 <h2 class="section-title">System Architecture &amp; Data Pipeline Flow</h2>
             </div>
             <p class="case-text">
-                The architecture decouples request ingestion from worker dispatch using partitioned Apache Kafka topics, backed by an atomic Redis sliding-window idempotency layer.
+                Kafka decouples HTTP ingestion from fanout. Redis deduplication protects the ingest path, while workers use PostgreSQL preferences and templates to enqueue channel-specific delivery jobs in Asynq.
             </p>
 
             <div class="arch-diagram-box">
                 <div class="arch-diagram-title">
                     <span>FIGURE 1: ASYNCHRONOUS FANOUT TOPOLOGY</span>
-                    <span>PIPELINE VELOCITY: 10K+ EVENTS/DAY</span>
+                    <span>ASYNC PROCESSING</span>
                 </div>
                 <div class="pipeline-nodes-row">
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 01</span>
                         <h3 class="p-node-name">Client Ingestion</h3>
-                        <span class="p-node-tech">FastAPI &bull; HTTP/2</span>
+                        <span class="p-node-tech">Go chi &bull; REST</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 02</span>
                         <h3 class="p-node-name">Deduplication Gate</h3>
-                        <span class="p-node-tech">Redis Key TTL &bull; SHA-256</span>
+                        <span class="p-node-tech">Redis SETNX &bull; 24h TTL</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 03</span>
@@ -634,13 +634,13 @@
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 04</span>
-                        <h3 class="p-node-name">Worker Pool</h3>
-                        <span class="p-node-tech">Go Goroutines</span>
+                        <h3 class="p-node-name">Fanout Worker</h3>
+                        <span class="p-node-tech">PostgreSQL &bull; Preferences</span>
                     </div>
                     <div class="p-node">
                         <span class="p-node-stage">STAGE 05</span>
-                        <h3 class="p-node-name">Audit &amp; Dispatch</h3>
-                        <span class="p-node-tech">PostgreSQL &bull; Multi-Channel</span>
+                        <h3 class="p-node-name">Queue &amp; Dispatch</h3>
+                        <span class="p-node-tech">Asynq &bull; Multi-Channel</span>
                     </div>
                 </div>
             </div>
@@ -657,30 +657,30 @@
             <div class="decisions-grid">
                 <div class="decision-card">
                     <div class="decision-tag">DECISION // MESSAGE BROKER</div>
-                    <h3 class="decision-title">Kafka Partitioning vs RabbitMQ</h3>
+                    <h3 class="decision-title">Kafka Event Bus</h3>
                     <p class="decision-desc">
-                        Selected Apache Kafka over RabbitMQ to leverage consumer group partition offsets. Partitioning by user tenant ID guarantees sequential ordering per recipient while enabling horizontal worker pool scaling without race conditions.
+                        Business events are published to the Kafka ingestion topic and consumed asynchronously, allowing the API and fanout worker to operate independently.
                     </p>
                 </div>
                 <div class="decision-card">
                     <div class="decision-tag">DECISION // IDEMPOTENCY</div>
-                    <h3 class="decision-title">Redis Distributed Locks with Sliding TTL</h3>
+                    <h3 class="decision-title">Redis Event Deduplication</h3>
                     <p class="decision-desc">
-                        Employed an atomic Redis <code>SETNX</code> with an automated 24-hour sliding TTL keyed to the SHA-256 hash of (recipient_id + template_id + payload_digest). If a duplicate event arrives, the gateway immediately returns HTTP 200 with an <code>IDEMPOTENT_IGNORED</code> status.
+                        An atomic Redis <code>SETNX</code> operation records the event's idempotency key with expiry, suppressing duplicate submissions during the 24-hour window.
                     </p>
                 </div>
                 <div class="decision-card">
                     <div class="decision-tag">DECISION // RUNTIME</div>
-                    <h3 class="decision-title">Go Goroutine Worker Pool vs Python Celery</h3>
+                    <h3 class="decision-title">Audience &amp; Template Processing</h3>
                     <p class="decision-desc">
-                        Replaced legacy Celery workers with custom Go goroutine pools. Memory footprint decreased from 1.2GB per container to 68MB, and channel dispatch throughput increased by 4.2x with zero garbage collection pause impact.
+                        The worker resolves recipient preferences stored in PostgreSQL, filters opted-out channels and renders localized templates using Go's template library.
                     </p>
                 </div>
                 <div class="decision-card">
                     <div class="decision-tag">DECISION // FAULT ISOLATION</div>
-                    <h3 class="decision-title">Channel-Specific Dead-Letter Queues</h3>
+                    <h3 class="decision-title">Asynq Delivery Queues</h3>
                     <p class="decision-desc">
-                        If an external email SMTP provider triggers rate limits (HTTP 429), SMS and Push channels remain completely unaffected. Failing payloads are diverted to a dedicated retry topic with exponential jitter backoff.
+                        Redis-backed Asynq queues manage rate-limited delivery work and retries. Provider integrations can run in dry-run mode while Prometheus reports throughput, errors and latency.
                     </p>
                 </div>
             </div>
@@ -691,7 +691,7 @@
         <section class="case-section" id="live-simulator">
             <div class="section-header">
                 <span class="section-num">04 //</span>
-                <h2 class="section-title">Telemetry &amp; Production Execution Log</h2>
+                <h2 class="section-title">Simulated Execution Log</h2>
             </div>
             <p class="case-text">
                 Replay the simulated asynchronous worker-pool event consumption and channel fanout execution log.
@@ -726,7 +726,7 @@
                 <p style="font-weight:700; margin-top:4px;">Thivakar S P &mdash; System Architect &amp; Backend Engineer</p>
             </div>
             <div style="display:flex; gap:12px;">
-                <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer" class="action-btn action-outline">&#8599; GitHub Profile</a>
+                <a href="https://github.com/ThivakarSP/async-notification-fanout-engine" target="_blank" rel="noopener noreferrer" class="action-btn action-outline">&#8599; GitHub Repository</a>
                 <a href="index.html#projects" class="action-btn action-primary">&#8592; Back to Portfolio</a>
             </div>
         </footer>
@@ -796,6 +796,6 @@
         renderTheme(savedTheme === 'dark' || savedTheme === 'dark-mode');
     </script>
     <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
-    <script type="module" src="/pocket-sage.js?v=tour-caption"></script>
+    <script type="module" src="/pocket-sage.js?v=resume-download"></script>
 </body>
 </html>

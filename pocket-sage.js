@@ -2127,7 +2127,7 @@ import './sage-audio.js?v=flight-cues';
         const a = existing || document.createElement('a');
         if (!existing) {
             a.href = '/SDE_Resume.pdf';
-            a.setAttribute('download', '');
+            a.setAttribute('download', 'Thivakar_Resume.pdf');
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -2241,7 +2241,7 @@ import './sage-audio.js?v=flight-cues';
             reply = "Here is Thivakar's tech stack orbital.";
             action = () => navigateToSection('tech');
         } else if (/^(download|get|open)\s+(the\s+)?resume$/.test(lower)) {
-            reply = 'Starting resume download (SDE_Resume.pdf).';
+            reply = 'Downloading Thivakar_Resume.pdf.';
             action = () => triggerResumeDownload();
         } else if (/^(start|run|begin)?\s*(30s|30\s*sec(ond)?|guided)\s+tour$/.test(lower)) {
             reply = 'Starting the 30-second guided tour of the portfolio.';
