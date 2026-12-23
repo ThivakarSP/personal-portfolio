@@ -74,9 +74,9 @@ import './sage-audio.js?v=flight-cues';
     const SAGE_SECTION_LINES = {
         home: "Ask Pocket Sage anything about Thivakar's work.",
         about: 'The background and engineering approach behind the builds.',
-        tech: 'Languages, distributed systems, and tools in rotation.',
+        tech: 'Technologies Thivakar uses in his projects.',
         projects: 'Four builds — open any row for system details.',
-        testimonials: 'Feedback from teammates and collaborators.',
+        testimonials: 'Thivakar is gathering feedback from faculty, classmates and project teammates.',
         accreditations: 'Certifications and structured coursework.',
         'chromatic-hunt': 'Guide Sage with your cursor, collect crystals, and dodge spirits in Spellbound Chase.',
         contact: 'Want to connect or collaborate? Reach out here.'
@@ -88,7 +88,7 @@ import './sage-audio.js?v=flight-cues';
         about: ['Engineering background?', 'What systems has he built?', '30s Tour'],
         tech: ['Experience with Go & Kafka?', 'AI & RAG integrations?', 'Show tech stack'],
         projects: ['Ask about the architecture', 'Hardest bug solved?', 'Go to contact'],
-        testimonials: ['How do teams describe him?', 'Download resume', '30s Tour'],
+        testimonials: ['Ask about his projects', 'Download resume', '30s Tour'],
         accreditations: ['Microsoft DP-800 details?', 'List certifications', 'Download resume'],
         'chromatic-hunt': ['How do I play Spellbound Chase?', 'Show backend projects', 'Go to contact'],
         contact: ['How to reach Thivakar?', 'Open to backend roles?', 'Download resume']
@@ -269,7 +269,7 @@ import './sage-audio.js?v=flight-cues';
         return `
             <div class="sage-chat-controls">
                 <div class="sage-chat-right-tools">
-                    <button type="button" class="sage-mini-tool sage-play-btn" aria-label="Play the Sage mini-game" title="Play Sage mini-game">&#9670; Play</button>
+                    <button type="button" class="sage-mini-tool sage-play-btn" aria-label="Play the Sage mini-game" title="Play Sage mini-game">Play</button>
                     <button type="button" class="sage-mini-tool sage-trophy-btn" aria-label="View Top 5 Leaderboard" title="Top 5 Leaderboard">&#127942;</button>
                     ${buildAccentSwitcherHtml()}
                 </div>
@@ -476,7 +476,7 @@ import './sage-audio.js?v=flight-cues';
                 </table>
                 <div class="sage-lb-actions">
                     <span class="sage-lb-pb" style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--text-dim);"></span>
-                    <button type="button" class="rag-header-btn sage-lb-replay">&#9670; Play Again</button>
+                    <button type="button" class="rag-header-btn sage-lb-replay">Play Again</button>
                 </div>
             `;
             document.body.appendChild(leaderboardCard);
@@ -2232,13 +2232,13 @@ import './sage-audio.js?v=flight-cues';
         let action = null;
 
         if (/^(show|go to|open|jump to)?\s*(backend\s+)?projects?$/.test(lower)) {
-            reply = 'Scrolled to Selected Works & Case Studies.';
+            reply = 'Here are Thivakar’s projects.';
             action = () => navigateToSection('projects');
         } else if (/^(go to|open|jump to)?\s*contact(\s+section)?$/.test(lower)) {
             reply = 'Taking you to the contact section.';
             action = () => navigateToSection('contact');
         } else if (/^(show|go to|open|jump to)?\s*(his\s+)?tech\s*stack$/.test(lower)) {
-            reply = "Here is Thivakar's tech stack orbital.";
+            reply = "Here are the technologies Thivakar works with.";
             action = () => navigateToSection('tech');
         } else if (/^(download|get|open)\s+(the\s+)?resume$/.test(lower)) {
             reply = 'Downloading Thivakar_Resume.pdf.';

@@ -4,7 +4,7 @@
 const sageSpriteTurntable=(()=>{
     const flight=new Image(),hover=new Image(),sheet=new Image(),tween=new Image(),hoverSheet=new Image(),leanTween=new Image();
     flight.src='sage-flight.png';hover.src='sage-hover.png';sheet.src='sage-turnaround.png';tween.src='sage-spin-tween.png';hoverSheet.src='sage-hover-turnaround.png';leanTween.src='sage-lean-tween.png';
-    const normalized=new Map();
+    const normalized=new Map(),coloredFrames=new Map(),hoodieMasks=new WeakMap();
     const size={width:180,height:120,spriteHeight:72};
     function makeFrame(image,rect,mirror=false,broomStretch=1,trimBroom=false){
         if(!image.complete||!image.naturalWidth)return null;
@@ -20,8 +20,6 @@ const sageSpriteTurntable=(()=>{
         for(let y=minY;y<upperEnd;y++)for(let x=minX;x<=maxX;x++){const alpha=data[(y*rect.w+x)*4+3];if(alpha>120){centerSum+=x*alpha;weight+=alpha}}
         const center=weight?centerSum/weight:(minX+maxX)/2;
         if(trimBroom){const half=(maxY-minY+1)*.23;minX=Math.max(minX,Math.round(center-half));maxX=Math.min(maxX,Math.round(center+half));}
-        for(let i=0;i<data.length;i+=4){const light=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];const tone=Math.round(255-light*.70);data[i]=data[i+1]=data[i+2]=tone;}
-        sourceCtx.putImageData(pixels,0,0);
         const result=document.createElement('canvas');result.width=size.width;result.height=size.height;
         const ctx=result.getContext('2d');ctx.imageSmoothingEnabled=true;
         const ratio=size.spriteHeight/(maxY-minY+1),h=(maxY-minY+1)*ratio;
@@ -54,16 +52,76 @@ const sageSpriteTurntable=(()=>{
         return normalized.get(key)||null;
     }
     function drawPose(target,image,opacity){if(!image||opacity<=0)return;target.globalAlpha=opacity;target.drawImage(image,0,0)}
+
+    // The existing motion atlases store inverted luminance. Restore their original shading
+    // and the hoodie's colour using the corresponding original green artwork as a mask.
+    // The atlas geometry and interpolated poses are preserved throughout the turn.
+    function hoodieMask(frame){
+        if(hoodieMasks.has(frame))return hoodieMasks.get(frame);
+        const {width,height}=size,data=frame.getContext('2d').getImageData(0,0,width,height).data;
+        const mask=new Float32Array(width*height),expanded=new Float32Array(width*height);
+        for(let i=0;i<mask.length;i++){
+            const p=i*4,r=data[p],g=data[p+1],b=data[p+2],a=data[p+3];
+            if(a>100&&g>r+3&&g>b+5)mask[i]=Math.min(1,(g-r)/7,(g-b)/12)*a/255;
+        }
+        expanded.set(mask);
+        // A small soft edge follows the motion-compensated seams between anchor views.
+        for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+            const i=y*width+x;
+            expanded[i]=Math.max(mask[i],mask[i-1]*.55,mask[i+1]*.55,mask[i-width]*.55,mask[i+width]*.55);
+        }
+        hoodieMasks.set(frame,expanded);return expanded;
+    }
+    function colorSourcesReady(){
+        return [flight,hover,sheet,hoverSheet].every(image=>image.complete&&image.naturalWidth>0);
+    }
+    function colorReferences(index,pose){
+        const position=index/8,first=Math.floor(position),fraction=position-first,lean=pose/4;
+        const anchors=[
+            [first,true,(1-fraction)*(1-lean)],[(first+1)%8,true,fraction*(1-lean)],
+            [first,false,(1-fraction)*lean],[(first+1)%8,false,fraction*lean]
+        ];
+        const refs=[];
+        for(const [view,hovering,weight] of anchors){
+            if(weight<=.001)continue;
+            const frame=viewFrame(view,hovering);
+            if(!frame)return null;
+            refs.push({mask:hoodieMask(frame),weight});
+        }
+        return refs;
+    }
+    function coloredAtlasFrame(index,pose){
+        index=(index+64)%64;
+        const key=`${pose}-${index}`;
+        if(coloredFrames.has(key))return coloredFrames.get(key);
+        const refs=colorReferences(index,pose);
+        if(!refs)return null;
+        const frame=document.createElement('canvas');frame.width=size.width;frame.height=size.height;
+        const ctx=frame.getContext('2d',{willReadFrequently:true});
+        const image=pose===4?tween:leanTween,atlasIndex=pose===4?index:pose*64+index,columns=pose===4?8:16;
+        ctx.drawImage(image,(atlasIndex%columns)*size.width,Math.floor(atlasIndex/columns)*size.height,size.width,size.height,0,0,size.width,size.height);
+        const pixels=ctx.getImageData(0,0,size.width,size.height),data=pixels.data;
+        for(let i=0;i<data.length;i+=4){
+            if(!data[i+3])continue;
+            const shade=Math.max(0,Math.min(255,(255-data[i])/.70));
+            let green=0;
+            for(const ref of refs)green+=ref.mask[i/4]*ref.weight;
+            // Protect the original dark contours and pale skin from colour spill.
+            const strength=Math.min(1,green*1.35)*Math.min(1,Math.max(0,(shade-48)/32),Math.max(0,(216-shade)/30));
+            data[i]=shade-8*strength;
+            data[i+1]=shade+9*strength;
+            data[i+2]=shade-22*strength;
+        }
+        ctx.putImageData(pixels,0,0);coloredFrames.set(key,frame);return frame;
+    }
     function drawTween(target,index,opacity){
         if(opacity<=0)return;
-        index=(index+64)%64;target.globalAlpha=opacity;
-        target.drawImage(tween,(index%8)*size.width,Math.floor(index/8)*size.height,size.width,size.height,0,0,size.width,size.height);
+        drawPose(target,coloredAtlasFrame(index,4),opacity);
     }
     function drawLeanFrame(target,angleIndex,pose,opacity){
         if(opacity<=0)return;
         if(pose===4){drawTween(target,angleIndex,opacity);return;}
-        const index=pose*64+(angleIndex+64)%64;target.globalAlpha=opacity;
-        target.drawImage(leanTween,(index%16)*size.width,Math.floor(index/16)*size.height,size.width,size.height,0,0,size.width,size.height);
+        drawPose(target,coloredAtlasFrame(angleIndex,pose),opacity);
     }
     function leanReady(){return leanTween.complete&&leanTween.naturalWidth===2880&&leanTween.naturalHeight===1920;}
     function drawLean(target,position,blend){
@@ -83,12 +141,12 @@ const sageSpriteTurntable=(()=>{
         const position=((Math.PI/2-yaw)/(Math.PI*2)*8%8+8)%8,index=Math.floor(position),mix=position-index;
         // Two-dimensional interpolation across heading and forward-lean amount uses the
         // motion-compensated hover-to-flight poses at every angle, including the original side sprites.
-        if(leanReady()&&tween.complete&&tween.naturalWidth===1440&&tween.naturalHeight===960){drawLean(target,position,flightBlend);target.globalAlpha=1;target.globalCompositeOperation='source-over';return;}
+        if(colorSourcesReady()&&leanReady()&&tween.complete&&tween.naturalWidth===1440&&tween.naturalHeight===960){drawLean(target,position,flightBlend);target.globalAlpha=1;target.globalCompositeOperation='source-over';return;}
         const first=viewFrame(index),second=viewFrame((index+1)%8);
         const sideDistance=Math.min(Math.abs(position),Math.abs(position-4),Math.abs(position-8));
         const ready=sheet.complete&&sheet.naturalWidth>0;
         if((!spinning&&sideDistance<.015)||!ready||!first||!second){drawOriginal(target,Math.sin(yaw)>=0?1:-1,flightBlend)}
-        else if(tween.complete&&tween.naturalWidth===1440&&tween.naturalHeight===960){
+        else if(colorSourcesReady()&&tween.complete&&tween.naturalWidth===1440&&tween.naturalHeight===960){
             const framePosition=position*8,frame=Math.floor(framePosition),fraction=framePosition-frame;
             const turnOpacity=spinning?Math.min(1,spinProgress/.10,(1-spinProgress)/.10):Math.min(1,sideDistance/.18);
             drawTween(target,frame,(1-fraction)*turnOpacity);drawTween(target,frame+1,fraction*turnOpacity);
@@ -103,8 +161,8 @@ const sageSpriteTurntable=(()=>{
         target.globalAlpha=1;target.globalCompositeOperation='source-over';
     }
     function preloadViews(){
-        const pending=[1,2,3,5,6,7];
-        const next=()=>{if(!pending.length)return;viewFrame(pending.shift());if(pending.length)schedule()};
+        const pending=Array.from({length:16},(_,i)=>({view:i%8,hovering:i>=8}));
+        const next=()=>{if(!pending.length)return;const item=pending.shift(),frame=viewFrame(item.view,item.hovering);if(frame)hoodieMask(frame);if(pending.length)schedule()};
         const schedule=()=>window.requestIdleCallback?window.requestIdleCallback(next,{timeout:200}):setTimeout(next,30);
         schedule();
     }

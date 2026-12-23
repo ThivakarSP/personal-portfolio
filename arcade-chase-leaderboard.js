@@ -94,7 +94,7 @@ const chaseGlobalLeaderboard=(()=>{
     function queue(round,onResult){
         const {challenge}=round;
         if(!challenge)return;
-        const item={round_id:challenge.round_id,player_id:challenge.player_id,handle:challenge.handle,score:round.score,crystals:round.crystals,duration_ms:round.duration,replay:round.replay};
+        const item={round_id:challenge.round_id,player_id:challenge.player_id,handle:challenge.handle,score:round.score,crystals:round.crystals,duration_ms:round.duration,replay:round.replay,scoring_version:2};
         const entries=pending();if(!entries.some(entry=>entry.round_id===item.round_id))storePending([...entries,item]);
         callbacks.set(item.round_id,onResult);updateUi();void flush();
     }

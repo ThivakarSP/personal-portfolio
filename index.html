@@ -6,16 +6,16 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#ffffff">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thivakar S P — System Architect &amp; Backend Engineer</title>
+    <title>Thivakar S P — Final-Year IT Student</title>
     <meta name="description"
-        content="Portfolio of Thivakar S P, a System Architect and Backend Engineer specialising in scalable distributed systems, cloud infrastructure, and AI integrations.">
+        content="Portfolio of Thivakar S P, a final-year Information Technology student interested in software development, backend systems, and problem solving.">
     <link rel="canonical" href="https://thivakar.me/">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/og-preview.jpg">
 
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Thivakar S P — System Architect &amp; Backend Engineer">
+    <meta property="og:title" content="Thivakar S P — Final-Year IT Student">
     <meta property="og:description"
         content="Explore Thivakar's projects, certifications, and AI-powered portfolio assistant.">
     <meta property="og:url" content="https://thivakar.me">
@@ -23,7 +23,7 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Thivakar S P — System Architect &amp; Backend Engineer">
+    <meta name="twitter:title" content="Thivakar S P — Final-Year IT Student">
     <meta name="twitter:description"
         content="Explore Thivakar's projects, certifications, and AI-powered portfolio assistant.">
     <meta name="twitter:image" content="https://thivakar.me/og-preview.jpg">
@@ -47,7 +47,7 @@
     </noscript>
 
 
-    <link rel="stylesheet" href="/pocket-sage.css?v=tour-caption">
+    <link rel="stylesheet" href="/pocket-sage.css?v=sage-colour">
     <link rel="stylesheet" href="/sage-chat-poses.css?v=21">
     <link rel="stylesheet" href="/sage-perch.css?v=broom-flight">
     <script>
@@ -515,24 +515,6 @@
 
         main > section[id] { scroll-margin-top: 5rem; }
         main > section h2 { text-wrap: balance; }
-        .motion-toggle {
-            margin: 0 0 1rem;
-            padding: .5rem .75rem;
-            border: 1px solid currentColor;
-            border-radius: 999px;
-            background: transparent;
-            color: var(--text-main);
-            font: inherit;
-            cursor: pointer;
-        }
-        .motion-paused .marquee-track,
-        .motion-paused .orbit-track,
-        .motion-paused .skill-node { animation-play-state: paused !important; }
-        .testimonial-copy { display: contents; }
-        @media (prefers-reduced-motion: reduce) {
-            .motion-toggle { display: none; }
-            .testimonial-copy { display: none; }
-        }
 
         /* Hero Section */
         .hero {
@@ -770,10 +752,10 @@
             color: var(--text-dim);
         }
 
-        .about-quote-card {
+        .about-education-card {
             border-left: 3px solid #000000;
             padding: 0.9rem 1.4rem;
-            font-style: italic;
+            font-weight: 600;
             font-size: 1rem;
             color: var(--text-main);
             background: #ffffff;
@@ -782,7 +764,7 @@
             line-height: 1.6;
         }
 
-        body.dark-mode .about-quote-card {
+        body.dark-mode .about-education-card {
             border-left: 3px solid #ffffff;
             background: #000000;
         }
@@ -990,7 +972,7 @@
             padding: 3rem 1.5rem;
             border-top: 1px solid var(--border);
             display: grid;
-            grid-template-columns: 80px 1.4fr 1.6fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
             gap: 2.5rem;
             align-items: flex-start;
             transition: all 0.3s ease;
@@ -1020,35 +1002,6 @@
         .dossier-item:hover::before {
             opacity: 1;
             transform: scaleY(1);
-        }
-
-        .dossier-index {
-            font-family: 'Space Mono', monospace;
-            font-size: 1.4rem;
-            font-weight: 700;
-            color: var(--primary);
-            letter-spacing: -0.5px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .dossier-index .live-beacon {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 0.65rem;
-            color: var(--text-main);
-            font-weight: 700;
-        }
-
-        .dossier-index .live-beacon-dot {
-            width: 6px;
-            height: 6px;
-            background: var(--primary);
-            border-radius: 50%;
-            box-shadow: 0 0 6px var(--primary-glow);
-            animation: pulse-dot 2s infinite;
         }
 
         .dossier-main h3 {
@@ -1353,16 +1306,11 @@
             margin-bottom: 4rem;
         }
 
-        .highlight-text {
-            color: var(--primary);
-        }
+        .contact-heading { margin: 0; }
 
         .contact-title-group {
-            display: flex;
-            align-items: center;
-            gap: 1.5rem;
-            margin-bottom: -1rem;
-            /* tight line height adjustment */
+            display: block;
+            margin-bottom: -.8rem;
         }
 
         .contact-title-bottom {
@@ -1372,7 +1320,7 @@
         }
 
         .text-large {
-            font-size: 8rem;
+            font-size: clamp(3rem, 8.9vw, 8rem);
             font-weight: 800;
             margin: 0;
             line-height: 1;
@@ -1380,11 +1328,17 @@
         }
 
         .text-medium {
-            font-size: 3.5rem;
+            font-size: clamp(1.5rem, 3.7vw, 3.5rem);
             font-weight: 300;
-            margin: 0;
             line-height: 1.1;
             letter-spacing: -1px;
+        }
+
+        @media (max-width: 768px) {
+            .contact-title-group { margin-bottom: 0; }
+            .contact-title-bottom { flex-direction: column; align-items: flex-start; gap: .6rem; }
+            .text-large { font-size: 3.5rem; letter-spacing: -.04em; }
+            .text-medium { font-size: 1.75rem; }
         }
 
         .talk-bubble {
@@ -1521,13 +1475,6 @@
             color: var(--primary);
             margin-bottom: 1.5rem;
             text-transform: uppercase;
-        }
-
-        .badge .dot {
-            width: 30px;
-            height: 2px;
-            background: var(--primary);
-            border-radius: 2px;
         }
 
         /* Workflow Section */
@@ -1976,20 +1923,6 @@
 
             .contact-section {
                 padding: 3rem 1.5rem;
-            }
-
-            .contact-title-group,
-            .contact-title-bottom {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .text-large {
-                font-size: 3rem;
-            }
-
-            .text-medium {
-                font-size: 2rem;
             }
 
             .talk-bubble {
@@ -2449,27 +2382,30 @@
 
         .proof-metrics {
             display: flex;
-            gap: 1rem;
+            align-items: center;
+            gap: 0.5rem 0;
             margin-top: 1.5rem;
+            margin-bottom: 0;
+            padding: 0;
             flex-wrap: wrap;
-            min-height: 40px;
-            /* Lock height so layout doesn't jump */
+            min-height: 2rem;
+            list-style: none;
         }
 
         .proof-metric-item {
-            background: transparent;
-            padding: 0.4rem 0.8rem;
-            border-radius: 6px;
+            padding: 0 1rem;
             font-size: 0.85rem;
             font-weight: 500;
             color: var(--text-dim);
-            border: 1px solid #000000;
-            cursor: default;
+            line-height: 1.35;
         }
 
-        body.dark-mode .proof-metric-item {
-            background: transparent;
-            border-color: #ffffff;
+        .proof-metric-item:first-child {
+            padding-inline-start: 0;
+        }
+
+        .proof-metric-item + .proof-metric-item {
+            border-inline-start: 1px solid color-mix(in srgb, currentColor 35%, transparent);
         }
 
         .hero-cta-group {
@@ -2584,8 +2520,13 @@
             }
 
             .proof-metrics {
-                flex-direction: column;
-                gap: 0.5rem;
+                gap: 0.45rem 1rem;
+            }
+
+            .proof-metric-item,
+            .proof-metric-item + .proof-metric-item {
+                padding: 0;
+                border: 0;
             }
 
             .hero-cta-group {
@@ -2699,12 +2640,18 @@
         }
 
         .lightbox-img {
+            width: auto;
+            height: auto;
             max-width: 100%;
             max-height: 68vh;
             object-fit: contain;
             border: 1px solid rgba(255, 255, 255, 0.15);
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
             border-radius: 4px;
+        }
+
+        #certLightboxImg {
+            filter: none !important;
         }
 
         .lightbox-bottombar {
@@ -2840,43 +2787,6 @@
             color: var(--text-main);
         }
 
-        .skill-node-wrap {
-            white-space: normal;
-            max-width: 88px;
-            text-align: center;
-            line-height: 1.15;
-        }
-
-        .orbital-box--ai .track-1,
-        .orbital-box--ai .track-2,
-        .orbital-box--ai .track-1 .skill-node-inner,
-        .orbital-box--ai .track-2 .skill-node-inner {
-            animation-duration: 40s;
-        }
-
-        @media (max-width: 768px) {
-            .contact-title-group {
-                margin-bottom: 0;
-            }
-        }
-
-        @media (max-width: 650px) {
-            .orbital-box--ai .track-1 .skill-node-inner {
-                font-size: 0.66rem;
-                padding: 0.2rem 0.4rem;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-
-            .marquee-track,
-            .track-1,
-            .track-2,
-            .track-1 .skill-node-inner,
-            .track-2 .skill-node-inner {
-                animation: none !important;
-            }
-        }
     </style>
 
     <script type="application/ld+json">
@@ -2888,22 +2798,21 @@
                 "@id": "https://thivakar.me/#person",
                 "name": "Thivakar S P",
                 "url": "https://thivakar.me/",
-                "jobTitle": "System Architect & Backend Engineer",
-                "description": "System Architect and Backend Engineer specialising in scalable distributed systems, cloud infrastructure, and AI integrations.",
+                "jobTitle": "Final-Year Information Technology Student",
+                "description": "Final-year Information Technology student interested in software development, backend systems, and problem solving.",
                 "knowsAbout": [
                     "Distributed Systems",
-                    "Cloud Infrastructure",
-                    "Backend Engineering",
-                    "AI Integrations",
+                    "Backend Development",
                     "SQL",
                     "Python",
                     "Go",
-                    "C++",
                     "JavaScript",
+                    "FastAPI",
+                    "PostgreSQL",
+                    "Redis",
+                    "Kafka",
                     "LangChain",
-                    "RAG",
-                    "MCP",
-                    "NVIDIA NeMo"
+                    "Retrieval-Augmented Generation"
                 ]
             },
             {
@@ -2911,7 +2820,7 @@
                 "@id": "https://thivakar.me/#website",
                 "url": "https://thivakar.me/",
                 "name": "Thivakar S P — Portfolio",
-                "description": "Portfolio of Thivakar S P, a System Architect and Backend Engineer.",
+                "description": "Portfolio of Thivakar S P, a final-year Information Technology student.",
                 "inLanguage": "en",
                 "publisher": {
                     "@id": "https://thivakar.me/#person"
@@ -3015,38 +2924,36 @@
             <div class="hero-top">
                 <div class="hero-text-content">
                     <div class="hero-left">
-                        <p class="hero-eyebrow fade-in-up">Hey, I'm a</p>
-                        <h1 id="dynamic-role" class="fade-in-up delay-100" style="transition: opacity 0.5s ease;">Cloud
-                            &amp; Backend<br>Engineer</h1>
+                        <p class="hero-eyebrow fade-in-up">Hey, I'm Thivakar.</p>
+                        <h1 id="dynamic-role" class="fade-in-up delay-100" style="transition: opacity 0.5s ease;">Final-year IT<br>Student</h1>
                         <div class="indicator-wrap fade-in-up delay-200"
                             style="margin-top: 1.5rem; margin-bottom: 1.5rem; align-items: center;" role="group"
                             aria-label="Profile highlights">
-                            <button class="indicator-pill" type="button" aria-label="Go to slide 1">
+                            <button class="indicator-pill" type="button" aria-label="Final-year IT student">
                                 <div class="fill"></div>
                             </button>
-                            <button class="indicator-pill" type="button" aria-label="Go to slide 2">
+                            <button class="indicator-pill" type="button" aria-label="Aspiring developer">
                                 <div class="fill"></div>
                             </button>
-                            <button class="indicator-pill" type="button" aria-label="Go to slide 3">
+                            <button class="indicator-pill" type="button" aria-label="Backend enthusiast">
                                 <div class="fill"></div>
                             </button>
-                            <button class="indicator-pill" type="button" aria-label="Go to slide 4">
+                            <button class="indicator-pill" type="button" aria-label="Problem solver">
                                 <div class="fill"></div>
                             </button>
                         </div>
 
                         <h3 id="dynamic-quote-title" class="fade-in-up delay-200"
-                            style="transition: opacity 0.5s ease;">Great code should feel invisible.</h3>
+                            style="transition: opacity 0.5s ease;">Learning by building.</h3>
                         <p id="dynamic-quote-desc" class="fade-in-up delay-200"
-                            style="text-wrap: balance; transition: opacity 0.5s ease;">From backend to frontend, I build
-                            scalable systems that perform and delight.</p>
+                            style="text-wrap: balance; transition: opacity 0.5s ease;">I'm pursuing a B.Tech in Information Technology at SKCET and enjoy exploring software development.</p>
 
-                        <div class="proof-metrics fade-in-up delay-300" id="dynamic-metrics"
+                        <ul class="proof-metrics fade-in-up delay-300" id="dynamic-metrics"
                             style="transition: opacity 0.5s ease;">
-                            <div class="proof-metric-item">✦ 200+ LeetCode Solved</div>
-                            <div class="proof-metric-item">✦ Microsoft DP-800 Certified</div>
-                            <div class="proof-metric-item">✦ 3+ Years Building Systems</div>
-                        </div>
+                            <li class="proof-metric-item">B.Tech IT</li>
+                            <li class="proof-metric-item">SKCET</li>
+                            <li class="proof-metric-item">Class of 2027</li>
+                        </ul>
 
 
                         <div class="hero-cta-group fade-in-up delay-400">
@@ -3099,31 +3006,27 @@
         <!-- About Me Section -->
         <section id="about" class="portfolio glass-panel">
             <div class="badge">
-                <span class="dot"></span> #01 About Me
+                About me
             </div>
 
             <div class="about-story-layout">
                 <!-- Left Side: Personal Narrative (No bottom boxes) -->
                 <div class="about-story-left">
-                    <h2 class="about-headline">Driven by curiosity, grounded by craft.</h2>
+                    <h2 class="about-headline">A little about me.</h2>
                     <p class="about-lead">
-                        Hey, I'm Thivakar. Ever since I was a kid taking apart old toys just to see how the gears
-                        meshed, I've had a fascination with what makes things work beneath the surface.
+                        I'm Thivakar, a final-year Information Technology student at Sri Krishna College of Engineering
+                        and Technology. I enjoy learning how software works and building projects in my own time.
                     </p>
                     <p class="about-p">
-                        In software, that curiosity naturally pulled me toward backend architecture. While most people
-                        are drawn to shiny visual interfaces, I found my thrill in the quiet machinery: designing
-                        databases that never lose a byte, untangling race conditions, and creating systems that stay
-                        fast and calm even under heavy traffic.
+                        I'm especially interested in backend development. Working on personal projects has helped me
+                        understand APIs, databases, caching, queues and how to handle concurrent requests.
                     </p>
-                    <div class="about-quote-card">
-                        &ldquo;I believe the best technology is humble and invisible &mdash; it does its job so reliably
-                        that users take it for granted.&rdquo;
+                    <div class="about-education-card">
+                        B.Tech in Information Technology, SKCET<br>2023–2027
                     </div>
                     <p class="about-p">
-                        Currently pursuing my B.Tech at SKCET (graduating 2027). Beyond code, I find balance over a
-                        chessboard analyzing tactical endgames, experimenting with mechanical keyboards, and brewing a
-                        patient cup of tea.
+                        I also enjoy solving coding problems and learning from classmates. I'm looking forward to
+                        starting my career in software development and getting more hands-on experience.
                     </p>
                 </div>
 
@@ -3131,37 +3034,31 @@
                 <div class="about-story-right">
                     <div class="about-pillar-box">
                         <div class="about-pillar-header">
-                            <span>01 / MINDSET</span>
-                            <span>[THINKING]</span>
+                            <span>LEARNING</span>
                         </div>
-                        <div class="about-pillar-title">Patience Over Hype</div>
+                        <div class="about-pillar-title">Computer science fundamentals</div>
                         <div class="about-pillar-desc">
-                            Frameworks come and go every few months, but deep computer science fundamentals, clear
-                            thinking, and clean communication never go out of style.
+                            I practice data structures and algorithms and try to understand the fundamentals behind the tools I use.
                         </div>
                     </div>
 
                     <div class="about-pillar-box">
                         <div class="about-pillar-header">
-                            <span>02 / WHAT EXCITES ME</span>
-                            <span>[PASSION]</span>
+                            <span>PROJECTS</span>
                         </div>
-                        <div class="about-pillar-title">Quiet, Powerful Systems</div>
+                        <div class="about-pillar-title">Building backend applications</div>
                         <div class="about-pillar-desc">
-                            Whether it's orchestrating a distributed lock with Redis Lua or building autonomous agent
-                            workflows, I love making complex tech feel frictionless for real people.
+                            I learn by building things, including a booking platform, a rate limiter and a notification engine.
                         </div>
                     </div>
 
                     <div class="about-pillar-box">
                         <div class="about-pillar-header">
-                            <span>03 / THE DIRECTION</span>
-                            <span>[GROWTH]</span>
+                            <span>CAREER</span>
                         </div>
-                        <div class="about-pillar-title">Continuous Growth &amp; Craft</div>
+                        <div class="about-pillar-title">Starting my career</div>
                         <div class="about-pillar-desc">
-                            Always seeking environments where I can learn from brilliant peers, take ownership of
-                            high-impact challenges, and build things that genuinely matter.
+                            I'm interested in software engineering opportunities where I can learn from a team and contribute to real projects.
                         </div>
                     </div>
                 </div>
@@ -3171,10 +3068,10 @@
         <!-- Tech Stack Section -->
         <section id="tech" class="palette-section glass-panel">
             <div class="badge">
-                <span class="dot"></span> #02 TECH STACK
+                Tech stack
             </div>
 
-            <h2>Clean code.<br>Versatile tools.<br>Scalable systems.</h2>
+            <h2>Tools I use in my projects.</h2>
 
             <style>
                 /* ── Symmetrical 3x2 Autofocus Reticle Tech Stack Grid (Variation 2E) ── */
@@ -3320,18 +3217,6 @@
                     transform: scale(1.06);
                 }
 
-                .orbital-center-icon {
-                    font-size: 1.2rem;
-                    margin-bottom: 2px;
-                    font-family: monospace;
-                    font-weight: 700;
-                    color: #000000;
-                }
-
-                body.dark-mode .orbital-center-icon {
-                    color: #ffffff;
-                }
-
                 .orbital-center-title {
                     font-size: 0.8rem;
                     font-weight: 800;
@@ -3344,19 +3229,6 @@
                 }
 
                 body.dark-mode .orbital-center-title {
-                    color: #ffffff;
-                }
-
-                .orbital-center-subtitle {
-                    font-size: 0.55rem;
-                    font-weight: 700;
-                    letter-spacing: 1.2px;
-                    color: #000000;
-                    margin-top: 3px;
-                    text-transform: uppercase;
-                }
-
-                body.dark-mode .orbital-center-subtitle {
                     color: #ffffff;
                 }
 
@@ -3389,11 +3261,6 @@
                     top: 50%;
                     left: 50%;
                     transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--radius));
-                }
-
-                /* Enforced clean radii for track-1 and track-2 */
-                .track-1 .node-container {
-                    --radius: 70px !important;
                 }
 
                 .track-2 .node-container {
@@ -3437,7 +3304,8 @@
                     background-color: #000000;
                     color: #ffffff;
                     border-color: #000000;
-                    transform: scale(1.12) translateY(-2px);
+                    scale: 1.08;
+                    translate: 0 -1px;
                     z-index: 20;
                 }
 
@@ -3447,61 +3315,39 @@
                     border-color: #ffffff;
                 }
 
-                @keyframes orbit-spin {
-                    0% {
-                        transform: rotate(0deg);
-                    }
-
-                    100% {
-                        transform: rotate(360deg);
-                    }
-                }
-
-                @keyframes orbit-counter-spin {
-                    0% {
-                        transform: rotate(0deg);
-                    }
-
-                    100% {
-                        transform: rotate(-360deg);
-                    }
-                }
-
-                .orbit-1 {
-                    width: 140px;
-                    height: 140px;
-                }
-
-                /* Radius 70px */
                 .orbit-2 {
                     width: 290px;
                     height: 290px;
                 }
 
-                /* Radius 145px */
-
-                .track-1 {
-                    animation: orbit-spin 25s linear infinite;
+                @keyframes tech-orbit {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
                 }
 
-                .track-1 .skill-node-inner {
-                    animation: orbit-counter-spin 25s linear infinite;
+                @keyframes tech-counter-orbit {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(-360deg); }
                 }
 
                 .track-2 {
-                    animation: orbit-spin 45s linear infinite;
+                    animation: tech-orbit 48s linear infinite;
                 }
 
                 .track-2 .skill-node-inner {
-                    animation: orbit-counter-spin 45s linear infinite;
+                    animation: tech-counter-orbit 48s linear infinite;
                 }
 
-                .orbital-box:hover .orbit-track {
+                .orbital-box:hover .track-2,
+                .orbital-box:hover .skill-node-inner,
+                .orbital-box:focus-within .track-2,
+                .orbital-box:focus-within .skill-node-inner {
                     animation-play-state: paused;
                 }
 
-                .orbital-box:hover .skill-node-inner {
-                    animation-play-state: paused;
+                @media (prefers-reduced-motion: reduce) {
+                    .track-2,
+                    .track-2 .skill-node-inner { animation: none; }
                 }
 
                 @media (max-width: 1050px) {
@@ -3523,7 +3369,7 @@
                     }
 
                     .orbital-card {
-                        transform: scale(0.88);
+                        transform: scale(0.82);
                     }
 
                     .orbital-box .viewfinder-frame {
@@ -3536,336 +3382,280 @@
                         height: 280px;
                     }
                 }
+
+                @media (max-width: 360px) {
+                    .orbital-card { transform: scale(0.72); }
+                }
             </style>
 
-            <div class="tech-orbital-grid">
-
-                <!-- BOX 1: Languages -->
-            <button type="button" class="motion-toggle" data-motion-toggle="tech" data-motion-label="skill animations">Pause skill animations</button>
+            <div class="tech-orbital-grid" id="tech-orbital-grid">
                 <div class="orbital-box">
-                    <div class="viewfinder-frame">
+                    <div class="viewfinder-frame" aria-hidden="true">
                         <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
                         <span class="vf-tick bl"></span><span class="vf-tick br"></span>
                     </div>
                     <div class="orbital-card">
-                        <div class="orbit-ring orbit-2"></div>
+                        <div class="orbit-ring orbit-2" aria-hidden="true"></div>
                         <div class="orbital-center">
-                            <div class="orbital-center-icon">&lt; /&gt;</div>
                             <div class="orbital-center-title">Languages</div>
-                            <div class="orbital-center-subtitle">CORE</div>
                         </div>
                         <div class="orbit-track track-2">
-                            <div class="node-container" style="--angle: 0deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 0deg;">
-                                    <div class="skill-node-inner">SQL</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 60deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 60deg;">
-                                    <div class="skill-node-inner">Python</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 120deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 120deg;">
+                            <div class="node-container" style="--angle: 0.0deg;">
+                                <div class="node-wrapper" style="--angle: 0.0deg;">
                                     <div class="skill-node-inner">Go</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 180deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 180deg;">
-                                    <div class="skill-node-inner">C++</div>
+                            <div class="node-container" style="--angle: 72.0deg;">
+                                <div class="node-wrapper" style="--angle: 72.0deg;">
+                                    <div class="skill-node-inner">Python</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 240deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 240deg;">
-                                    <div class="skill-node-inner">C</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 300deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 300deg;">
+                            <div class="node-container" style="--angle: 144.0deg;">
+                                <div class="node-wrapper" style="--angle: 144.0deg;">
                                     <div class="skill-node-inner">JavaScript</div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- BOX 2: Agentic AI & GenAI -->
-                <div class="orbital-box orbital-box--ai">
-                    <div class="viewfinder-frame">
-                        <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
-                        <span class="vf-tick bl"></span><span class="vf-tick br"></span>
-                    </div>
-                    <div class="orbital-card">
-                        <div class="orbit-ring orbit-1"></div>
-                        <div class="orbit-ring orbit-2"></div>
-                        <div class="orbital-center">
-                            <div class="orbital-center-icon">✦</div>
-                            <div class="orbital-center-title">Agentic AI<br>&amp; GenAI</div>
-                            <div class="orbital-center-subtitle">SPECIALTY</div>
-                        </div>
-                        <!-- Inner track (6 items, radius 52px) -->
-                        <div class="orbit-track track-1">
-                            <div class="node-container" style="--angle: 0deg; --radius: 52px;">
-                                <div class="node-wrapper" style="--angle: 0deg;">
-                                    <div class="skill-node-inner">NLP</div>
+                            <div class="node-container" style="--angle: 216.0deg;">
+                                <div class="node-wrapper" style="--angle: 216.0deg;">
+                                    <div class="skill-node-inner">SQL</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 60deg; --radius: 52px;">
-                                <div class="node-wrapper" style="--angle: 60deg;">
-                                    <div class="skill-node-inner">MCP</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 120deg; --radius: 52px;">
-                                <div class="node-wrapper" style="--angle: 120deg;">
-                                    <div class="skill-node-inner">LangChain</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 180deg; --radius: 52px;">
-                                <div class="node-wrapper" style="--angle: 180deg;">
-                                    <div class="skill-node-inner">CrewAI</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 240deg; --radius: 52px;">
-                                <div class="node-wrapper" style="--angle: 240deg;">
-                                    <div class="skill-node-inner">LLMs</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 300deg; --radius: 52px;">
-                                <div class="node-wrapper" style="--angle: 300deg;">
-                                    <div class="skill-node-inner">RAG</div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Outer track (3 items, radius 115px) -->
-                        <div class="orbit-track track-2">
-                            <div class="node-container" style="--angle: 30deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 30deg;">
-                                    <div class="skill-node-inner">Agentic AI</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 150deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 150deg;">
-                                    <div class="skill-node-inner skill-node-wrap">Nvidia NeMo</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 270deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 270deg;">
-                                    <div class="skill-node-inner">Embeddings</div>
+                            <div class="node-container" style="--angle: 288.0deg;">
+                                <div class="node-wrapper" style="--angle: 288.0deg;">
+                                    <div class="skill-node-inner">HTML/CSS</div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <!-- BOX 3: ML & Data -->
                 <div class="orbital-box">
-                    <div class="viewfinder-frame">
+                    <div class="viewfinder-frame" aria-hidden="true">
                         <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
                         <span class="vf-tick bl"></span><span class="vf-tick br"></span>
                     </div>
                     <div class="orbital-card">
-                        <div class="orbit-ring orbit-2"></div>
+                        <div class="orbit-ring orbit-2" aria-hidden="true"></div>
                         <div class="orbital-center">
-                            <div class="orbital-center-icon">⎈</div>
-                            <div class="orbital-center-title">ML &amp; Data</div>
-                            <div class="orbital-center-subtitle">SYSTEMS</div>
+                            <div class="orbital-center-title">Backend &amp; APIs</div>
                         </div>
                         <div class="orbit-track track-2">
-                            <div class="node-container" style="--angle: 0deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 0deg;">
-                                    <div class="skill-node-inner">TOPSIS</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 60deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 60deg;">
-                                    <div class="skill-node-inner">Data Analysis</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 120deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 120deg;">
-                                    <div class="skill-node-inner">Hugging Face</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 180deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 180deg;">
-                                    <div class="skill-node-inner">Vector Search</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 240deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 240deg;">
-                                    <div class="skill-node-inner">Context Eng.</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 300deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 300deg;">
-                                    <div class="skill-node-inner">FastEmbed</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- BOX 4: Distributed Systems -->
-                <div class="orbital-box">
-                    <div class="viewfinder-frame">
-                        <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
-                        <span class="vf-tick bl"></span><span class="vf-tick br"></span>
-                    </div>
-                    <div class="orbital-card">
-                        <div class="orbit-ring orbit-2"></div>
-                        <div class="orbital-center">
-                            <div class="orbital-center-icon">⊞</div>
-                            <div class="orbital-center-title">Distributed<br>Systems</div>
-                            <div class="orbital-center-subtitle">BACKEND</div>
-                        </div>
-                        <div class="orbit-track track-2">
-                            <div class="node-container" style="--angle: 0deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 0deg;">
-                                    <div class="skill-node-inner">Kafka</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 60deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 60deg;">
-                                    <div class="skill-node-inner">Redis</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 120deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 120deg;">
+                            <div class="node-container" style="--angle: 0.0deg;">
+                                <div class="node-wrapper" style="--angle: 0.0deg;">
                                     <div class="skill-node-inner">FastAPI</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 180deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 180deg;">
-                                    <div class="skill-node-inner">Go Services</div>
+                            <div class="node-container" style="--angle: 60.0deg;">
+                                <div class="node-wrapper" style="--angle: 60.0deg;">
+                                    <div class="skill-node-inner">REST APIs</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 240deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 240deg;">
-                                    <div class="skill-node-inner">Rate Limiting</div>
+                            <div class="node-container" style="--angle: 120.0deg;">
+                                <div class="node-wrapper" style="--angle: 120.0deg;">
+                                    <div class="skill-node-inner">gRPC</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 300deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 300deg;">
-                                    <div class="skill-node-inner">Concurrency</div>
+                            <div class="node-container" style="--angle: 180.0deg;">
+                                <div class="node-wrapper" style="--angle: 180.0deg;">
+                                    <div class="skill-node-inner">SQLAlchemy</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 240.0deg;">
+                                <div class="node-wrapper" style="--angle: 240.0deg;">
+                                    <div class="skill-node-inner">Go chi</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 300.0deg;">
+                                <div class="node-wrapper" style="--angle: 300.0deg;">
+                                    <div class="skill-node-inner">JWT</div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <!-- BOX 5: Databases & Storage -->
                 <div class="orbital-box">
-                    <div class="viewfinder-frame">
+                    <div class="viewfinder-frame" aria-hidden="true">
                         <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
                         <span class="vf-tick bl"></span><span class="vf-tick br"></span>
                     </div>
                     <div class="orbital-card">
-                        <div class="orbit-ring orbit-2"></div>
+                        <div class="orbit-ring orbit-2" aria-hidden="true"></div>
                         <div class="orbital-center">
-                            <div class="orbital-center-icon">○</div>
-                            <div class="orbital-center-title">Databases</div>
-                            <div class="orbital-center-subtitle">STORE</div>
+                            <div class="orbital-center-title">Data &amp; caching</div>
                         </div>
                         <div class="orbit-track track-2">
-                            <div class="node-container" style="--angle: 0deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 0deg;">
+                            <div class="node-container" style="--angle: 0.0deg;">
+                                <div class="node-wrapper" style="--angle: 0.0deg;">
                                     <div class="skill-node-inner">PostgreSQL</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 60deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 60deg;">
-                                    <div class="skill-node-inner">MySQL</div>
+                            <div class="node-container" style="--angle: 90.0deg;">
+                                <div class="node-wrapper" style="--angle: 90.0deg;">
+                                    <div class="skill-node-inner">Redis</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 120deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 120deg;">
-                                    <div class="skill-node-inner">ChromaDB</div>
+                            <div class="node-container" style="--angle: 180.0deg;">
+                                <div class="node-wrapper" style="--angle: 180.0deg;">
+                                    <div class="skill-node-inner">SQLite</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 180deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 180deg;">
-                                    <div class="skill-node-inner">Pinecone</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 240deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 240deg;">
-                                    <div class="skill-node-inner">Neo4j</div>
-                                </div>
-                            </div>
-                            <div class="node-container" style="--angle: 300deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 300deg;">
-                                    <div class="skill-node-inner">FAISS</div>
+                            <div class="node-container" style="--angle: 270.0deg;">
+                                <div class="node-wrapper" style="--angle: 270.0deg;">
+                                    <div class="skill-node-inner">Ristretto</div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <!-- BOX 6: DevOps & Security -->
                 <div class="orbital-box">
-                    <div class="viewfinder-frame">
+                    <div class="viewfinder-frame" aria-hidden="true">
                         <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
                         <span class="vf-tick bl"></span><span class="vf-tick br"></span>
                     </div>
                     <div class="orbital-card">
-                        <div class="orbit-ring orbit-2"></div>
+                        <div class="orbit-ring orbit-2" aria-hidden="true"></div>
                         <div class="orbital-center">
-                            <div class="orbital-center-icon">⚙</div>
-                            <div class="orbital-center-title">DevOps &amp;<br>Security</div>
-                            <div class="orbital-center-subtitle">INFRA</div>
+                            <div class="orbital-center-title">Distributed systems</div>
                         </div>
                         <div class="orbit-track track-2">
-                            <div class="node-container" style="--angle: 0deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 0deg;">
-                                    <div class="skill-node-inner">Docker</div>
+                            <div class="node-container" style="--angle: 0.0deg;">
+                                <div class="node-wrapper" style="--angle: 0.0deg;">
+                                    <div class="skill-node-inner">Kafka</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 60deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 60deg;">
-                                    <div class="skill-node-inner">Linux / OS</div>
+                            <div class="node-container" style="--angle: 60.0deg;">
+                                <div class="node-wrapper" style="--angle: 60.0deg;">
+                                    <div class="skill-node-inner">RabbitMQ</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 120deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 120deg;">
-                                    <div class="skill-node-inner">CI/CD Actions</div>
+                            <div class="node-container" style="--angle: 120.0deg;">
+                                <div class="node-wrapper" style="--angle: 120.0deg;">
+                                    <div class="skill-node-inner">Asynq</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 180deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 180deg;">
-                                    <div class="skill-node-inner">Git</div>
+                            <div class="node-container" style="--angle: 180.0deg;">
+                                <div class="node-wrapper" style="--angle: 180.0deg;">
+                                    <div class="skill-node-inner">Redis Lua</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 240deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 240deg;">
-                                    <div class="skill-node-inner">Zero-Trust</div>
+                            <div class="node-container" style="--angle: 240.0deg;">
+                                <div class="node-wrapper" style="--angle: 240.0deg;">
+                                    <div class="skill-node-inner">Redis Pub/Sub</div>
                                 </div>
                             </div>
-                            <div class="node-container" style="--angle: 300deg; --radius: 115px;">
-                                <div class="node-wrapper" style="--angle: 300deg;">
-                                    <div class="skill-node-inner">LLVM / Hardening</div>
+                            <div class="node-container" style="--angle: 300.0deg;">
+                                <div class="node-wrapper" style="--angle: 300.0deg;">
+                                    <div class="skill-node-inner">Prometheus</div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
+                <div class="orbital-box">
+                    <div class="viewfinder-frame" aria-hidden="true">
+                        <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
+                        <span class="vf-tick bl"></span><span class="vf-tick br"></span>
+                    </div>
+                    <div class="orbital-card">
+                        <div class="orbit-ring orbit-2" aria-hidden="true"></div>
+                        <div class="orbital-center">
+                            <div class="orbital-center-title">Web &amp; tools</div>
+                        </div>
+                        <div class="orbit-track track-2">
+                            <div class="node-container" style="--angle: 0.0deg;">
+                                <div class="node-wrapper" style="--angle: 0.0deg;">
+                                    <div class="skill-node-inner">React</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 51.429deg;">
+                                <div class="node-wrapper" style="--angle: 51.429deg;">
+                                    <div class="skill-node-inner">Vite</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 102.857deg;">
+                                <div class="node-wrapper" style="--angle: 102.857deg;">
+                                    <div class="skill-node-inner">Tailwind CSS</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 154.286deg;">
+                                <div class="node-wrapper" style="--angle: 154.286deg;">
+                                    <div class="skill-node-inner">Chrome MV3</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 205.714deg;">
+                                <div class="node-wrapper" style="--angle: 205.714deg;">
+                                    <div class="skill-node-inner">Git</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 257.143deg;">
+                                <div class="node-wrapper" style="--angle: 257.143deg;">
+                                    <div class="skill-node-inner">Docker</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 308.571deg;">
+                                <div class="node-wrapper" style="--angle: 308.571deg;">
+                                    <div class="skill-node-inner">GitHub API</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="orbital-box">
+                    <div class="viewfinder-frame" aria-hidden="true">
+                        <span class="vf-tick tl"></span><span class="vf-tick tr"></span>
+                        <span class="vf-tick bl"></span><span class="vf-tick br"></span>
+                    </div>
+                    <div class="orbital-card">
+                        <div class="orbit-ring orbit-2" aria-hidden="true"></div>
+                        <div class="orbital-center">
+                            <div class="orbital-center-title">AI &amp; retrieval</div>
+                        </div>
+                        <div class="orbit-track track-2">
+                            <div class="node-container" style="--angle: 0.0deg;">
+                                <div class="node-wrapper" style="--angle: 0.0deg;">
+                                    <div class="skill-node-inner">RAG</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 60.0deg;">
+                                <div class="node-wrapper" style="--angle: 60.0deg;">
+                                    <div class="skill-node-inner">LangChain</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 120.0deg;">
+                                <div class="node-wrapper" style="--angle: 120.0deg;">
+                                    <div class="skill-node-inner">FastEmbed</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 180.0deg;">
+                                <div class="node-wrapper" style="--angle: 180.0deg;">
+                                    <div class="skill-node-inner">ChromaDB</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 240.0deg;">
+                                <div class="node-wrapper" style="--angle: 240.0deg;">
+                                    <div class="skill-node-inner">Groq</div>
+                                </div>
+                            </div>
+                            <div class="node-container" style="--angle: 300.0deg;">
+                                <div class="node-wrapper" style="--angle: 300.0deg;">
+                                    <div class="skill-node-inner">ONNX</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
         <!-- Projects Section -->
         <section id="projects" class="palette-section glass-panel">
             <div class="badge">
-                <span class="dot"></span> #03 PROJECTS
+                Projects
             </div>
 
-            <h2 style="margin-top: 1rem;">Selected works<br>& case studies.</h2>
+            <h2 style="margin-top: 1rem;">Things I've built.</h2>
 
             <div class="projects-dossier-list">
                 <!-- Project 1 -->
                 <div class="dossier-item">
-                    <div class="dossier-index">
-                        <span>// 01</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> BOOKING</div>
-                    </div>
                     <div class="dossier-main">
                         <div class="dossier-category">Distributed Systems &bull; Concurrency</div>
                         <h3>Adaptive Booking Middleware Platform</h3>
@@ -3889,7 +3679,7 @@
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
                             <span>Booking Request Pipeline</span>
-                            <span class="status">&bull; Configurable Domains</span>
+                            <span class="status">Configurable domains</span>
                         </div>
                         <div class="pipeline-flow">
                             <div class="pipe-node">FastAPI Gateway</div>
@@ -3910,10 +3700,6 @@
 
                 <!-- Project 2 -->
                 <div class="dossier-item">
-                    <div class="dossier-index">
-                        <span>// 02</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> RATE LIMIT</div>
-                    </div>
                     <div class="dossier-main">
                         <div class="dossier-category">Distributed Systems &bull; API Protection</div>
                         <h3>Distributed Dual-Cache Rate Limiter</h3>
@@ -3936,7 +3722,7 @@
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
                             <span>Dual-Cache Request Pipeline</span>
-                            <span class="status">&bull; Atomic Limits</span>
+                            <span class="status">Atomic limits</span>
                         </div>
                         <div class="pipeline-flow">
                             <div class="pipe-node">API Gateway</div>
@@ -3957,10 +3743,6 @@
 
                 <!-- Project 3 -->
                 <div class="dossier-item">
-                    <div class="dossier-index">
-                        <span>// 03</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> STREAM</div>
-                    </div>
                     <div class="dossier-main">
                         <div class="dossier-category">Event Streaming &bull; Distributed Queues</div>
                         <h3>Async Notification Fanout Engine</h3>
@@ -3983,7 +3765,7 @@
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
                             <span>Event Fanout Pipeline</span>
-                            <span class="status">&bull; Async Delivery</span>
+                            <span class="status">Async delivery</span>
                         </div>
                         <div class="pipeline-flow">
                             <div class="pipe-node">Ingest Event</div>
@@ -4004,10 +3786,6 @@
 
                 <!-- Project 4 -->
                 <div class="dossier-item">
-                    <div class="dossier-index">
-                        <span>// 04</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> AUTOMATION</div>
-                    </div>
                     <div class="dossier-main">
                         <div class="dossier-category">Developer Tools &bull; Browser Extension</div>
                         <h3>CodeTrail (Browser Extension)</h3>
@@ -4029,7 +3807,7 @@
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
                             <span>Sync Architecture</span>
-                            <span class="status">&bull; Automatic Sync</span>
+                            <span class="status">Automatic sync</span>
                         </div>
                         <div class="pipeline-flow">
                             <div class="pipe-node">Accepted Submission</div>
@@ -4053,285 +3831,195 @@
         <!-- Testimonials Section -->
         <section id="testimonials" class="workflow-section glass-panel">
             <div class="badge">
-                <span class="dot"></span> #04 TESTIMONIALS
+                Testimonials
             </div>
             <div class="workflow-header">
-                <h2>Words from the<br>people I've worked with.</h2>
-                <p>A track record of delivering high-performance solutions and collaborating effectively.</p>
+                <h2>Learning from<br>people around me.</h2>
+                <p>Sample recommendation wording awaiting approval from classmates and mentors.</p>
             </div>
-
             <style>
                 .testimonials-marquee {
-                    position: relative;
-                    width: 100vw;
-                    max-width: 100%;
-                    margin-left: -4vw;
-                    /* Break out of content-layer padding */
-                    overflow: hidden;
-                    padding: 2rem 0;
-                    display: flex;
-                    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-                    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+                    width: 100%;
+                    margin: 2.8rem auto 0;
+                    overflow-x: auto;
+                    scroll-snap-type: x mandatory;
+                    scrollbar-width: thin;
+                    scrollbar-color: var(--text-dim) transparent;
+                    padding: .25rem 0 .8rem;
                 }
-
                 .marquee-track {
                     display: flex;
-                    gap: 2rem;
-                    padding-left: 2rem;
-                    animation: marquee 30s linear infinite;
+                    align-items: stretch;
                     width: max-content;
                 }
-
-                .marquee-track:hover {
+                .testimonial-group {
+                    display: flex;
+                    flex: 0 0 auto;
+                    align-items: stretch;
+                    gap: 1.5rem;
+                    padding-right: 1.5rem;
+                }
+                .testimonials-marquee.is-animated {
+                    overflow: hidden;
+                    scroll-snap-type: none;
+                }
+                .testimonials-marquee.is-animated .marquee-track {
+                    animation: testimonial-scroll var(--testimonial-duration, 72s) linear infinite;
+                }
+                .testimonials-marquee:hover .marquee-track,
+                .testimonials-marquee:focus-within .marquee-track,
+                .testimonials-marquee[data-visible="false"] .marquee-track {
                     animation-play-state: paused;
                 }
-
-                @keyframes marquee {
-                    0% {
-                        transform: translateX(0);
-                    }
-
-                    100% {
-                        transform: translateX(calc(-50% - 1rem));
-                    }
-
-                    /* -50% of double track - gap/2 */
+                @keyframes testimonial-scroll {
+                    from { transform: translate3d(0, 0, 0); }
+                    to { transform: translate3d(-50%, 0, 0); }
                 }
-
                 .testimonial-card {
-                    background: rgba(0, 0, 0, 0.03);
-                    border: 1px solid rgba(0, 0, 0, 0.1);
-                    border-radius: 24px;
-                    padding: 2.5rem;
-                    width: 450px;
-                    flex-shrink: 0;
                     display: flex;
                     flex-direction: column;
+                    justify-content: space-between;
                     gap: 1.5rem;
-                    transition: transform 0.3s ease, border-color 0.3s ease;
+                    margin: 0;
+                    padding: clamp(1.4rem, 3vw, 2.5rem);
+                    flex: 0 0 auto;
+                    width: clamp(290px, 37vw, 435px);
+                    min-height: 280px;
+                    border: 1px solid var(--border);
+                    border-radius: 24px;
+                    background: rgba(0, 0, 0, 0.025);
+                    scroll-snap-align: start;
                 }
-
                 body.dark-mode .testimonial-card {
                     background: rgba(255, 255, 255, 0.03);
-                    border-color: rgba(255, 255, 255, 0.1);
                 }
-
-                .testimonial-card:hover {
-                    transform: translateY(-5px);
-                    border-color: rgba(0, 0, 0, 0.2);
+                .testimonial-card .quote-icon {
+                    font: 3rem/.8 Georgia, serif;
+                    color: var(--text-main);
+                    height: 26px;
                 }
-
-                body.dark-mode .testimonial-card:hover {
-                    border-color: rgba(255, 255, 255, 0.2);
+                .testimonial-card blockquote {
+                    margin: 0;
+                    flex: 1;
                 }
-
-                .quote-icon {
-                    color: var(--primary);
-                    font-size: 2.5rem;
-                    font-family: Georgia, serif;
-                    line-height: 0.5;
-                    opacity: 0.8;
-                    margin-bottom: -1rem;
-                }
-
-                body.dark-mode .quote-icon {
-                    color: #fff;
-                }
-
-                .testimonial-text {
+                .testimonial-card blockquote p {
+                    margin: 0;
+                    color: var(--text-main);
                     font-size: 1.05rem;
-                    line-height: 1.6;
-                    color: rgba(0, 0, 0, 0.8);
-                    flex-grow: 1;
+                    line-height: 1.65;
                 }
-
-                body.dark-mode .testimonial-text {
-                    color: rgba(255, 255, 255, 0.8);
-                }
-
                 .testimonial-author {
                     display: flex;
                     align-items: center;
-                    gap: 1rem;
-                    margin-top: 1rem;
-                    border-top: 1px solid rgba(0, 0, 0, 0.1);
-                    padding-top: 1.5rem;
-                }
-
-                body.dark-mode .testimonial-author {
-                    border-top-color: rgba(255, 255, 255, 0.1);
-                }
-
-                .author-avatar {
-                    width: 48px;
-                    height: 48px;
-                    border-radius: 50%;
-                    background: rgba(0, 0, 0, 0.1);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-weight: 700;
-                    color: var(--primary);
-                    font-size: 1.2rem;
-                }
-
-                body.dark-mode .author-avatar {
-                    background: rgba(255, 255, 255, 0.1);
-                    color: #fff;
-                }
-
-                .author-info {
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                .author-name {
-                    font-weight: 700;
-                    font-size: 1rem;
+                    gap: .8rem;
+                    padding-top: 1rem;
+                    border-top: 1px solid var(--border);
+                    font-size: .95rem;
+                    font-weight: 600;
                     color: var(--text-main);
                 }
-
-                body.dark-mode .author-name {
-                    color: #fff;
+                .author-avatar {
+                    display: grid;
+                    flex: 0 0 44px;
+                    place-items: center;
+                    height: 44px;
+                    border-radius: 50%;
+                    background: rgba(0, 0, 0, .07);
+                    font-size: .88rem;
+                    font-weight: 700;
                 }
-
-                .author-role {
-                    font-size: 0.85rem;
-                    color: var(--text-dim);
+                body.dark-mode .author-avatar { background: rgba(255, 255, 255, .1); }
+                @media (max-width: 600px) {
+                    .testimonials-marquee { margin-top: 1.5rem; }
+                    .testimonial-group { gap: .9rem; padding-right: .9rem; }
+                    .testimonial-card { width: min(82vw, 380px); min-height: 250px; gap: 1.2rem; }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .testimonials-marquee.is-animated { overflow-x: auto; scroll-snap-type: x mandatory; }
+                    .testimonials-marquee.is-animated .marquee-track { animation: none; }
+                    .testimonial-copy { display: none; }
                 }
             </style>
-
-            <button type="button" class="motion-toggle" data-motion-toggle="testimonials">Pause testimonials</button>
-            <div class="testimonials-marquee">
-                <!-- Double the track for seamless loop -->
+            <div class="testimonials-marquee" id="testimonial-carousel" tabindex="0" role="region" aria-label="Draft testimonial cards; hover or focus to pause">
                 <div class="marquee-track">
-                    <!-- Set 1 -->
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">Thivakar is an exceptional backend engineer. His work on our
-                            distributed rate limiter completely eliminated our bottleneck issues. He writes incredibly
-                            clean, maintainable, and highly optimized code.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">S</div>
-                            <div class="author-info">
-                                <span class="author-name">Sarah Jenkins</span>
-                                <span class="author-role">VP of Engineering, TechFlow</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">Working with Thivakar was a game-changer. He architected a
-                            zero-trust network topology for us in AWS that exceeded all our compliance requirements
-                            while maintaining sub-millisecond latency.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">M</div>
-                            <div class="author-info">
-                                <span class="author-name">Marcus Chen</span>
-                                <span class="author-role">Chief Security Officer, DataVault</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">I've rarely seen a junior engineer with such a profound
-                            understanding of low-level systems and LLVM compilers. His CodeTrail extension is a
-                            testament to his practical problem-solving skills.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">D</div>
-                            <div class="author-info">
-                                <span class="author-name">Dr. Emily Torres</span>
-                                <span class="author-role">Computer Science Professor</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">Thivakar doesn't just build APIs; he builds entire fault-tolerant
-                            ecosystems. His mastery of Kafka and Redis allowed our application to scale seamlessly
-                            during our massive product launch.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">A</div>
-                            <div class="author-info">
-                                <span class="author-name">Alex Rivera</span>
-                                <span class="author-role">Lead Architect, ScaleUp</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-copy" aria-hidden="true">
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">Thivakar is an exceptional backend engineer. His work on our
-                            distributed rate limiter completely eliminated our bottleneck issues. He writes incredibly
-                            clean, maintainable, and highly optimized code.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">S</div>
-                            <div class="author-info">
-                                <span class="author-name">Sarah Jenkins</span>
-                                <span class="author-role">VP of Engineering, TechFlow</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">Working with Thivakar was a game-changer. He architected a
-                            zero-trust network topology for us in AWS that exceeded all our compliance requirements
-                            while maintaining sub-millisecond latency.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">M</div>
-                            <div class="author-info">
-                                <span class="author-name">Marcus Chen</span>
-                                <span class="author-role">Chief Security Officer, DataVault</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">I've rarely seen a junior engineer with such a profound
-                            understanding of low-level systems and LLVM compilers. His CodeTrail extension is a
-                            testament to his practical problem-solving skills.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">D</div>
-                            <div class="author-info">
-                                <span class="author-name">Dr. Emily Torres</span>
-                                <span class="author-role">Computer Science Professor</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="testimonial-card">
-                        <div class="quote-icon" aria-hidden="true">“</div>
-                        <p class="testimonial-text">Thivakar doesn't just build APIs; he builds entire fault-tolerant
-                            ecosystems. His mastery of Kafka and Redis allowed our application to scale seamlessly
-                            during our massive product launch.</p>
-                        <div class="testimonial-author">
-                            <div class="author-avatar">A</div>
-                            <div class="author-info">
-                                <span class="author-name">Alex Rivera</span>
-                                <span class="author-role">Lead Architect, ScaleUp</span>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="testimonial-group">
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>I appreciate Thivakar's approach to learning. He asks thoughtful questions and makes an effort to understand the concepts behind what he studies.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">PR</span>Professor</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>Thivakar is someone I can always have a good technical discussion with. He likes exploring different ways to solve a problem and sharing what he's learned.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">CL</span>Classmate</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>During our hackathon, Thivakar listened to everyone's ideas, stayed involved, and helped us work through problems when we got stuck.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">HT</span>Hackathon teammate</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>Thivakar is open to feedback and willing to put in the effort to learn something new. I've enjoyed seeing him build on what he learns through his projects.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">ME</span>Mentor</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>Working on a project together was a good experience. He took care of his tasks and was always ready to discuss changes when we needed to make them.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">PT</span>Project teammate</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>When we worked through programming exercises, Thivakar was patient about finding out why something wasn't working. He was happy to figure it out together.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">LP</span>Lab partner</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>I've had some enjoyable conversations with Thivakar about coding problems. He keeps trying different approaches and is genuinely interested in learning from them.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">CP</span>Coding peer</figcaption>
+                    </figure>
+                    <figure class="testimonial-card">
+                        <span class="quote-icon" aria-hidden="true">“</span>
+                        <blockquote><p>Thivakar shows an interest in learning beyond the classroom. He makes time for his own projects and keeps putting what he learns into practice.</p></blockquote>
+                        <figcaption class="testimonial-author"><span class="author-avatar" aria-hidden="true">FM</span>Faculty mentor</figcaption>
+                    </figure>
                     </div>
                 </div>
             </div>
+            <script>
+                (() => {
+                    const carousel = document.getElementById('testimonial-carousel');
+                    const track = carousel.querySelector('.marquee-track');
+                    const group = track.querySelector('.testimonial-group');
+                    const copy = group.cloneNode(true);
+                    copy.classList.add('testimonial-copy');
+                    copy.setAttribute('aria-hidden', 'true');
+                    copy.inert = true;
+                    track.append(copy);
+                    const sizeMarquee = () => {
+                        carousel.style.setProperty('--testimonial-duration', `${group.offsetWidth / 48}s`);
+                    };
+                    sizeMarquee();
+                    carousel.classList.add('is-animated');
+                    if ('ResizeObserver' in window) new ResizeObserver(sizeMarquee).observe(group);
+                    if ('IntersectionObserver' in window) {
+                        carousel.dataset.visible = 'false';
+                        new IntersectionObserver(([entry]) => {
+                            carousel.dataset.visible = String(entry.isIntersecting);
+                        }).observe(carousel);
+                    }
+                })();
+            </script>
         </section>
 
         <!-- Accreditations & Certifications Section (Option C4: Continuous Telemetry Stream) -->
         <section id="accreditations" class="workflow-section glass-panel">
             <div class="badge">
-                <span class="dot"></span> #05 ACCREDITATIONS &amp; VERIFIED CREDENTIALS
+                Certifications
             </div>
             <div class="workflow-header">
-                <h2>Validated expertise.<br>Continuous telemetry.</h2>
-                <p>A proven track record of continuous learning, distributed cloud systems, and algorithmic
-                    problem-solving.</p>
+                <h2>Certifications I've earned.</h2>
+                <p>My certificates from Microsoft, AWS, Nutanix and HackerRank.</p>
             </div>
 
             <style>
@@ -4432,7 +4120,7 @@
                     padding: 0;
                     position: relative;
                     width: 100%;
-                    height: 300px;
+                    aspect-ratio: var(--certificate-ratio, 1.4);
                     border: 1px solid var(--border);
                     overflow: hidden;
                     background: #000000;
@@ -4450,10 +4138,28 @@
                 .c4-img {
                     width: 100%;
                     height: 100%;
-                    object-fit: cover;
+                    object-fit: contain;
                     display: block;
-                    filter: grayscale(100%) contrast(115%) !important;
+                    filter: grayscale(100%) !important;
                 }
+
+                .c4-img-frame--microsoft {
+                    --certificate-ratio: 1144 / 590;
+                }
+
+                /* Crop only the surrounding blank page from the supplied Microsoft image. */
+                .c4-img-frame--microsoft .c4-img {
+                    position: absolute;
+                    top: 0;
+                    left: -5.94%;
+                    width: 111.89%;
+                    height: auto;
+                    max-width: none;
+                }
+
+                .c4-img-frame--aws { --certificate-ratio: 1236 / 861; }
+                .c4-img-frame--nutanix { --certificate-ratio: 1287 / 994; }
+                .c4-img-frame--sql { --certificate-ratio: 1786 / 1287; }
 
                 .c4-view-badge {
                     position: absolute;
@@ -4469,7 +4175,12 @@
                     align-items: center;
                     gap: 5px;
                     backdrop-filter: blur(4px);
+                    opacity: 0;
+                    transition: opacity 0.2s ease;
                 }
+
+                .c4-img-frame:hover .c4-view-badge,
+                .c4-img-frame:focus-visible .c4-view-badge { opacity: 1; }
 
                 .c4-tags-row {
                     display: flex;
@@ -4511,9 +4222,6 @@
                         margin-bottom: 3.5rem;
                     }
 
-                    .c4-img-frame {
-                        height: 240px;
-                    }
                 }
             </style>
 
@@ -4524,13 +4232,11 @@
                     <div class="c4-text-block">
                         <div class="c4-telemetry-tag">
                             <span class="c4-dot"></span>
-                            <span>MICROSOFT CORP &bull; NOV 2024 &bull; ID: MS-DP800-482910</span>
+                            <span>MICROSOFT CORP &bull; AUG 15, 2026</span>
                         </div>
-                        <h3 class="c4-node-title">Azure SQL AI Developer Associate (DP-800)</h3>
+                        <h3 class="c4-node-title">Microsoft Certified: SQL AI Developer Associate (DP-800)</h3>
                         <p class="c4-node-desc">
-                            Direct validation of database vector indexing, real-time embeddings computation, RAG
-                            integration, and scalable SQL stored procedure engineering on enterprise Azure
-                            infrastructure.
+                            SQL databases, query development and AI features in Microsoft's SQL platform.
                         </p>
                         <div class="c4-tags-row">
                             <span class="c4-mono-pill">Azure AI</span>
@@ -4539,12 +4245,12 @@
                             <span class="c4-mono-pill">Stored Procs</span>
                         </div>
                     </div>
-                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame c4-img-frame--microsoft" aria-haspopup="dialog"
                         aria-label="Open Microsoft DP-800 certificate preview"
-                        onclick="openCertLightbox('cert_microsoft_dp800.jpg', 'Microsoft Certified: Azure SQL AI Developer Associate (DP-800)', 'ID: MS-DP800-482910 &bull; Microsoft Corporation')">
-                        <img src="cert_microsoft_dp800.jpg" alt="Microsoft DP-800 Certificate Scan" class="c4-img"
-                            width="1200" height="896" loading="lazy" decoding="async" />
-                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                        onclick="openCertLightbox('cert_microsoft_dp800.png', 'Microsoft Certified: SQL AI Developer Associate (DP-800)', 'Earned August 15, 2026 · Expires August 16, 2027')">
+                        <img src="cert_microsoft_dp800.png" alt="Actual Microsoft SQL AI Developer Associate certificate" class="c4-img"
+                            width="1280" height="719" loading="lazy" decoding="async" />
+                        <span class="c4-view-badge">View certificate</span>
                     </button>
                 </div>
 
@@ -4554,12 +4260,11 @@
                     <div class="c4-text-block">
                         <div class="c4-telemetry-tag">
                             <span class="c4-dot"></span>
-                            <span>AMAZON WEB SERVICES &bull; SEP 2024 &bull; ID: AWS-CCP-928174</span>
+                            <span>AMAZON WEB SERVICES &bull; NOV 29, 2025</span>
                         </div>
                         <h3 class="c4-node-title">AWS Certified Cloud Practitioner</h3>
                         <p class="c4-node-desc">
-                            Cloud architectural principles, high-availability multi-AZ deployment topologies, IAM
-                            zero-trust policy models, and distributed container systems.
+                            Cloud fundamentals, common AWS services, security and pricing.
                         </p>
                         <div class="c4-tags-row">
                             <span class="c4-mono-pill">AWS ECS</span>
@@ -4568,12 +4273,12 @@
                             <span class="c4-mono-pill">CloudWatch</span>
                         </div>
                     </div>
-                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame c4-img-frame--aws" aria-haspopup="dialog"
                         aria-label="Open AWS Cloud Practitioner certificate preview"
-                        onclick="openCertLightbox('cert_aws_cloud.jpg', 'AWS Certified Cloud Practitioner', 'ID: AWS-CCP-928174 &bull; Amazon Web Services')">
-                        <img src="cert_aws_cloud.jpg" alt="AWS Cloud Practitioner Certificate Scan" class="c4-img"
-                            width="1200" height="896" loading="lazy" decoding="async" />
-                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                        onclick="openCertLightbox('cert_aws_cloud.png', 'AWS Certified Cloud Practitioner', 'Issued November 29, 2025 · Expires November 29, 2028')">
+                        <img src="cert_aws_cloud.png" alt="Actual AWS Certified Cloud Practitioner certificate" class="c4-img"
+                            width="1236" height="861" loading="lazy" decoding="async" />
+                        <span class="c4-view-badge">View certificate</span>
                     </button>
                 </div>
 
@@ -4583,12 +4288,11 @@
                     <div class="c4-text-block">
                         <div class="c4-telemetry-tag">
                             <span class="c4-dot"></span>
-                            <span>NUTANIX INC &bull; AUG 2024 &bull; ID: NTNX-NCP-582103</span>
+                            <span>NUTANIX INC &bull; MAY 11, 2026</span>
                         </div>
-                        <h3 class="c4-node-title">Nutanix Certified Professional (NCP-NS)</h3>
+                        <h3 class="c4-node-title">Nutanix Certified Professional – Network &amp; Security 7</h3>
                         <p class="c4-node-desc">
-                            Microsegmentation, virtual software-defined networks (Flow SDN), network security policies,
-                            and hyperconverged infrastructure hardening.
+                            Virtual networking, microsegmentation and network security in Nutanix environments.
                         </p>
                         <div class="c4-tags-row">
                             <span class="c4-mono-pill">Flow SDN</span>
@@ -4597,12 +4301,12 @@
                             <span class="c4-mono-pill">Firewall Policy</span>
                         </div>
                     </div>
-                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame c4-img-frame--nutanix" aria-haspopup="dialog"
                         aria-label="Open Nutanix NCP-NS certificate preview"
-                        onclick="openCertLightbox('cert_nutanix_ncp.jpg', 'Nutanix Certified Professional: Network &amp; Security (NCP-NS)', 'ID: NTNX-NCP-582103 &bull; Nutanix Inc.')">
-                        <img src="cert_nutanix_ncp.jpg" alt="Nutanix NCP-NS Certificate Scan" class="c4-img"
-                            width="1200" height="896" loading="lazy" decoding="async" />
-                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                        onclick="openCertLightbox('cert_nutanix_ncp.png', 'Nutanix Certified Professional – Network &amp; Security 7', 'Issued May 11, 2026 · Nutanix')">
+                        <img src="cert_nutanix_ncp.png" alt="Actual Nutanix Certified Professional Network and Security 7 certificate" class="c4-img"
+                            width="1287" height="994" loading="lazy" decoding="async" />
+                        <span class="c4-view-badge">View certificate</span>
                     </button>
                 </div>
 
@@ -4612,12 +4316,11 @@
                     <div class="c4-text-block">
                         <div class="c4-telemetry-tag">
                             <span class="c4-dot"></span>
-                            <span>HACKERRANK &bull; MAY 2024 &bull; ID: HR-SQL-ADV-1938</span>
+                            <span>HACKERRANK &bull; JUL 2, 2026</span>
                         </div>
                         <h3 class="c4-node-title">SQL (Advanced) Certified</h3>
                         <p class="c4-node-desc">
-                            Complex recursive common table expressions (CTEs), multi-level windowing partitions,
-                            execution plan cost optimization, and dynamic SQL query tuning.
+                            HackerRank's advanced SQL skills certification test.
                         </p>
                         <div class="c4-tags-row">
                             <span class="c4-mono-pill">Recursive CTE</span>
@@ -4626,12 +4329,12 @@
                             <span class="c4-mono-pill">Indexing</span>
                         </div>
                     </div>
-                    <button type="button" class="c4-img-frame" aria-haspopup="dialog"
+                    <button type="button" class="c4-img-frame c4-img-frame--sql" aria-haspopup="dialog"
                         aria-label="Open HackerRank SQL certificate preview"
-                        onclick="openCertLightbox('cert_hackerrank_sql.jpg', 'HackerRank SQL (Advanced) Certificate', 'ID: HR-SQL-ADV-1938 &bull; HackerRank')">
-                        <img src="cert_hackerrank_sql.jpg" alt="HackerRank SQL Certificate Scan" class="c4-img"
-                            width="1200" height="896" loading="lazy" decoding="async" />
-                        <span class="c4-view-badge">[+] Zoom Scan</span>
+                        onclick="openCertLightbox('cert_hackerrank_sql.png', 'HackerRank SQL (Advanced) Certificate', 'Earned July 2, 2026 · HackerRank')">
+                        <img src="cert_hackerrank_sql.png" alt="Actual HackerRank SQL Advanced certificate" class="c4-img"
+                            width="1786" height="1287" loading="lazy" decoding="async" />
+                        <span class="c4-view-badge">View certificate</span>
                     </button>
                 </div>
             </div>
@@ -4640,12 +4343,12 @@
         <!-- Spellbound Chase Interactive Arena Section -->
         <section id="chromatic-hunt" class="workflow-section glass-panel">
             <div class="badge">
-                <span class="dot"></span> #06 SPELLBOUND CHASE
+                Spellbound Chase
             </div>
             <div class="workflow-header">
-                <h2>Spellbound Chase.<br>Fight alongside Sage.</h2>
+                <h2>Play Spellbound Chase.</h2>
             </div>
-            <iframe id="spellbound-chase-frame" src="arcade.html?embed=chase&amp;v=english-names" title="Play Spellbound Chase with Sage" loading="lazy" style="display:block;width:100%;height:760px;border:0;background:transparent;" allow="fullscreen"></iframe>
+            <iframe id="spellbound-chase-frame" src="arcade.html?embed=chase&amp;v=life-bonus" title="Play Spellbound Chase with Sage" loading="lazy" style="display:block;width:100%;height:760px;border:0;background:transparent;" allow="fullscreen"></iframe>
             <script>
                 (() => {
                     const frame = document.getElementById('spellbound-chase-frame');
@@ -4678,32 +4381,32 @@
         <!-- Contact Section -->
         <section id="contact" class="contact-section">
             <div class="contact-header">
-                <div class="contact-title-group">
-                    <span class="text-large" aria-hidden="true">LET'S</span>
-                </div>
-                <div class="contact-title-bottom">
-                    <span class="text-large" aria-hidden="true">BUILD</span>
-                    <h2 class="text-medium" aria-label="Let’s build something incredible together">SOMETHING <span class="highlight-text">INCREDIBLE</span><br>TOGETHER.</h2>
-                </div>
+                <h2 class="contact-heading" aria-label="Let's build something incredible together">
+                    <span class="contact-title-group text-large">LET'S</span>
+                    <span class="contact-title-bottom">
+                        <span class="text-large">BUILD</span>
+                        <span class="text-medium">SOMETHING INCREDIBLE<br>TOGETHER.</span>
+                    </span>
+                </h2>
             </div>
 
             <form class="contact-form" id="contact-form">
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="contact-name">YOUR NAME*</label>
-                        <input type="text" id="contact-name" name="name" placeholder="Karthik Raj"
+                        <label for="contact-name">Your name*</label>
+                        <input type="text" id="contact-name" name="name" placeholder="Your name"
                             autocomplete="name" maxlength="100" aria-describedby="contact-name-error" required>
                         <span class="contact-error" id="contact-name-error" hidden></span>
                     </div>
                     <div class="form-group">
-                        <label for="contact-email">YOUR EMAIL*</label>
-                        <input type="email" id="contact-email" name="email" placeholder="karthik.raj@gmail.com"
+                        <label for="contact-email">Your email*</label>
+                        <input type="email" id="contact-email" name="email" placeholder="you@example.com"
                             autocomplete="email" maxlength="254" spellcheck="false" aria-describedby="contact-email-error" required>
                         <span class="contact-error" id="contact-email-error" hidden></span>
                     </div>
                     <div class="form-group full-width">
-                        <label for="contact-message">LET'S TALK DETAILS*</label>
-                        <textarea id="contact-message" name="message" placeholder="Share your ideas, challenges, or goals here…"
+                        <label for="contact-message">Message*</label>
+                        <textarea id="contact-message" name="message" placeholder="What would you like to talk about?"
                             rows="4" maxlength="3000" aria-describedby="contact-message-error" required></textarea>
                         <span class="contact-error" id="contact-message-error" hidden></span>
                     </div>
@@ -4810,28 +4513,28 @@
         // Dynamic Role Text
         const roles = [
             {
-                title: "Cloud & Backend<br>Engineer",
-                quoteTitle: "Great code should feel invisible.",
-                quoteDesc: "From backend to frontend, I build scalable systems that perform and delight.",
-                metrics: ["✦ 200+ LeetCode Solved", "✦ Microsoft DP-800 Certified", "✦ 3+ Years Building Systems"]
+                title: "Final-year IT<br>Student",
+                quoteTitle: "Learning by building.",
+                quoteDesc: "I'm pursuing a B.Tech in Information Technology at SKCET and enjoy exploring software development.",
+                metrics: ["B.Tech IT", "SKCET", "Class of 2027"]
             },
             {
-                title: "System<br>Architect",
-                quoteTitle: "Structure dictates performance.",
-                quoteDesc: "Resilient infrastructure doesn't happen by accident - it's designed that way.",
-                metrics: ["✦ Middleware Platform Builder", "✦ Zero-Trust Architecture", "✦ Distributed Systems"]
+                title: "Aspiring<br>Developer",
+                quoteTitle: "I enjoy creating useful things.",
+                quoteDesc: "I'm learning software development by building projects and improving them along the way.",
+                metrics: ["Go", "Python", "JavaScript"]
             },
             {
-                title: "Backend<br>Developer",
-                quoteTitle: "Data is the foundation.",
-                quoteDesc: "Secure APIs, optimized databases, and airtight logic - the backbone of great products.",
-                metrics: ["✦ PostgreSQL & Redis", "✦ High-Volume Processing", "✦ Kafka Streaming"]
+                title: "Backend<br>Enthusiast",
+                quoteTitle: "Curious about how systems work.",
+                quoteDesc: "I explore APIs, databases and distributed systems through my personal projects.",
+                metrics: ["REST APIs", "PostgreSQL", "Redis"]
             },
             {
                 title: "Problem<br>Solver",
-                quoteTitle: "Bottlenecks are systems to be understood.",
-                quoteDesc: "No black boxes. I trace every bug and slow query until the system makes sense.",
-                metrics: ["✦ LLVM Compile-Time Analysis", "✦ Query Optimization", "✦ Algorithmic Efficiency"]
+                quoteTitle: "One challenge at a time.",
+                quoteDesc: "I enjoy practising data structures and algorithms and learning from every problem I solve.",
+                metrics: ["LeetCode Knight", "600+ Problems Solved", "Data Structures"]
             }
         ];
         let roleIndex = 0;
@@ -4868,10 +4571,10 @@
             if (metricsElement) {
                 metricsElement.innerHTML = '';
                 roles[roleIndex].metrics.forEach(metric => {
-                    const div = document.createElement('div');
-                    div.className = 'proof-metric-item';
-                    div.textContent = metric;
-                    metricsElement.appendChild(div);
+                    const item = document.createElement('li');
+                    item.className = 'proof-metric-item';
+                    item.textContent = metric;
+                    metricsElement.appendChild(item);
                 });
             }
 
@@ -4914,13 +4617,6 @@
         }
         requestAnimationFrame(tickRole);
 
-        document.querySelectorAll('[data-motion-toggle]').forEach(button => {
-            button.addEventListener('click', () => {
-                const section = document.getElementById(button.dataset.motionToggle);
-                const paused = section.classList.toggle('motion-paused');
-                button.textContent = (paused ? 'Resume ' : 'Pause ') + (button.dataset.motionLabel || button.dataset.motionToggle);
-            });
-        });
     </script>
 
     <script>
@@ -5037,9 +4733,11 @@
         function openCertLightbox(src, title, meta) {
             const modal = document.getElementById('certLightboxModal');
             certLightboxReturnFocus = document.activeElement;
-            document.getElementById('certLightboxImg').src = src;
+            const certificateImage = document.getElementById('certLightboxImg');
+            certificateImage.src = src;
+            certificateImage.alt = title;
             document.getElementById('certLightboxTitle').innerText = title;
-            document.getElementById('certLightboxMeta').innerText = meta || 'OFFICIAL VERIFIED DOCUMENT';
+            document.getElementById('certLightboxMeta').innerText = meta || 'CERTIFICATE DOCUMENT';
             modal.classList.add('is-open');
             window.SageAudio?.play('preview-open');
             document.body.style.overflow = 'hidden';
@@ -5190,7 +4888,7 @@
         }
     </script>
 
-    <script type="module" src="/pocket-sage.js?v=project-reference"></script>
+    <script type="module" src="/pocket-sage.js?v=project-skill-stack"></script>
 
     <!-- Floating Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Section navigation">
@@ -5210,7 +4908,7 @@
         <div class="lightbox-content">
             <div class="lightbox-topbar">
                 <span id="certLightboxMeta">CREDENTIAL SCAN INSPECTOR</span>
-                <button type="button" class="lightbox-close-btn" onclick="closeCertLightbox()">[ESC] CLOSE &times;</button>
+                <button type="button" class="lightbox-close-btn" onclick="closeCertLightbox()">Close &times;</button>
             </div>
             <div class="lightbox-img-wrap">
                 <img alt="Certificate Scan" id="certLightboxImg" class="lightbox-img" width="1200"
@@ -5219,8 +4917,7 @@
             <div class="lightbox-bottombar">
                 <span id="certLightboxTitle" style="font-weight:700; font-size:0.95rem;">Certificate Document
                     Scan</span>
-                <span style="font-family:'Space Mono', monospace; font-size:0.75rem; color:var(--text-dim);">&#11044;
-                    STRICT MONOCHROME ARCHIVE</span>
+                <span style="font-family:'Space Mono', monospace; font-size:0.75rem; color:var(--text-dim);">Original certificate</span>
             </div>
         </div>
     </div>

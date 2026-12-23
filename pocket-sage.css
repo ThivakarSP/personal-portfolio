@@ -126,7 +126,8 @@ body:not(.sage-subpage) .sage-corner-dock {
     visibility: hidden;
 }
 .sage-arcade-art { display: none; }
-#sage-follower.using-arcade-art { mix-blend-mode: difference; }
+#sage-follower.using-arcade-art { mix-blend-mode: normal; }
+body.dark-mode #sage-follower.using-arcade-art .sage-arcade-art { filter: drop-shadow(0 0 1px rgba(200,219,196,.75)); }
 #sage-follower.using-arcade-art .sage-rider { display: none; }
 #sage-follower.using-arcade-art .sage-arcade-art {
     position: absolute;
@@ -910,6 +911,7 @@ html.sage-intro-pending .content-layer {
     width: 100%;
     height: 100%;
 }
+#sage-welcome-stage .sage-welcome-portrait img { filter: none !important; }
 .sage-welcome-portrait img {
     clip-path: polygon(evenodd, 0 0, 0 100%, 100% 100%, 100% 0, 0 0, 57.5% 21%, 70% 21%, 70% 32%, 57.5% 32%, 57.5% 21%);
 }

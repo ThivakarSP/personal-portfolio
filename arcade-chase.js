@@ -7,6 +7,7 @@ const spellboundChase = {
     customCursor:true, init:chaseInit, update:chaseUpdate, draw:chaseDraw, action:chaseShield, displayScore:()=>Math.round(state.displayScore??score), timeLimitMessage:()=>state.fatalAt!==undefined?'Out of lives.':undefined
 };
 const chaseHudHeight=48;
+const chaseLifeBonus=200;
 const chaseWaveRadius=140;
 const chaseSpinDuration=.72;
 const chaseWaveDuration=chaseSpinDuration;
@@ -54,7 +55,9 @@ function chaseKnockback(e,p,wave,dt){
 }
 function chasePalette(){
     const dark=document.documentElement.classList.contains('chase-dark');
-    return dark?{bg:'#101010',edge:'#050505',grid:'#777',ink:'#eeeeee',muted:'#aaaaaa',spirit:'#333333',paper:'#101010',particle:'#e9e9e9',bar:'#333333'}:{bg:'#fff',edge:'#eeeeee',grid:'#929292',ink:'#151515',muted:'#6b6b6b',spirit:'#292929',paper:'#fff',particle:'#262626',bar:'#d6d6d6'};
+    return dark
+        ?{bg:'#19211c',edge:'#111713',grid:'#758277',ink:'#e8ede5',muted:'#a5b0a4',particle:'#a8c29f',bar:'#39483b',accent:'#9eb69a'}
+        :{bg:'#fbfcf9',edge:'#e8eee5',grid:'#a0ad9d',ink:'#222a23',muted:'#687567',particle:'#738d6a',bar:'#d5dfd0',accent:'#5e7957'};
 }
 function chaseCrystal(){
     const p=state.player,items=state.items||[];let candidate;
@@ -229,7 +232,7 @@ function chaseUpdate(dt){
 function chaseDraw(now){
     const s=state,p=s.player,t=elapsed,c=chasePalette(),dark=document.documentElement.classList.contains('chase-dark');
     const bg=ctx.createRadialGradient(450,245,60,450,245,535);bg.addColorStop(0,c.bg);bg.addColorStop(1,c.edge);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    // Fine monochrome geometry and drifting dust match the portfolio's graphic style.
+    // Low-contrast geometry keeps the arena calm and the game objects easy to read.
     ctx.save();ctx.globalAlpha=.17;for(let r=70;r<430;r+=58){ctx.strokeStyle=c.grid;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(450,250,r,r*.58,0,0,TAU);ctx.stroke()}
     for(let i=0;i<16;i++){const a=i*TAU/16;line(450+Math.cos(a)*74,250+Math.sin(a)*43,450+Math.cos(a)*430,250+Math.sin(a)*250,c.grid,1)}ctx.restore();
     for(let i=0;i<32;i++){const x=(i*137.5+t*(9+i%4*4))%900,y=55+(i*83.3+Math.sin(t*.7+i)*16)%400;ctx.globalAlpha=.08+.19*(.5+.5*Math.sin(i+t*1.7));circle(x,y,i%4===0?1.7:1,c.ink)}ctx.globalAlpha=1;
@@ -244,7 +247,7 @@ function chaseDraw(now){
         }
     }
     for(const event of s.pickups){if(event.arrival===undefined)chasePixelArt.drawAbsorbingCrystal(ctx,event,chaseAbsorbPose(event,p,s,t),t,dark);else chasePixelArt.drawAbsorbImpact(ctx,event,t,dark);}
-    chaseDrawWake(s.wake,t,c.ink);
+    chaseDrawWake(s.wake,t,c.accent);
     for(const e of s.enemies){
         const recoil=t-(e.knockAt??-10),impact=clamp(1-recoil/.64,0,1),a=e.heading??angle(e,p);
         const bob=Math.sin(t*3.5+e.seed)*2.9+Math.sin(t*7+e.seed)*.6;
@@ -265,10 +268,13 @@ function chaseDraw(now){
     if(s.damage)chasePixelArt.drawDamageImpact(ctx,s.damage,t,dark);
     const recharge=clamp((t-s.shieldAt)/2,0,1);ctx.save();ctx.globalAlpha=.95;ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,chaseHudHeight);ctx.restore();line(0,chaseHudHeight,W,chaseHudHeight,c.grid,1);
     label(`${s.crystals} CRYSTALS`,90,29,c.ink,15);chasePixelArt.drawLives(ctx,s.lives,s.damage,t,dark);
-    label(recharge===1?'SHIELD READY':'SHIELD RECHARGING',760,20,c.ink,12);ctx.fillStyle=c.bar;ctx.fillRect(690,31,140,5);ctx.fillStyle=c.ink;ctx.fillRect(690,31,140*recharge,5);
+    label(recharge===1?'SHIELD READY':'SHIELD RECHARGING',760,20,c.ink,12);ctx.fillStyle=c.bar;ctx.fillRect(690,31,140,5);ctx.fillStyle=c.accent;ctx.fillRect(690,31,140*recharge,5);
     const pose=chaseVisualPose(p,s,t),bob=pose.bob;
     sageSpriteTurntable.draw(chasePoseCtx,pose.yaw,p.flight,pose.spinning,clamp(waveAge/chaseSpinDuration,0,1));
-    ctx.save();ctx.translate(p.x+pose.drift,p.y+bob);ctx.rotate(pose.rotation);ctx.scale(pose.scaleX,pose.scaleY);ctx.globalAlpha=pose.opacity;ctx.filter=pose.flash>0?`brightness(${1+pose.flash*.75})`:'none';ctx.globalCompositeOperation='difference';ctx.imageSmoothingEnabled=true;
+    ctx.save();ctx.translate(p.x+pose.drift,p.y+bob);ctx.rotate(pose.rotation);ctx.scale(pose.scaleX,pose.scaleY);ctx.globalAlpha=pose.opacity;
+    const outline=dark?'drop-shadow(0px 0px 1.2px rgba(200,219,196,.75))':'drop-shadow(0px 1px 1px rgba(30,40,30,.20))';
+    ctx.filter=pose.flash>0?`brightness(${1+pose.flash*.75}) ${outline}`:outline;
+    ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=true;
     if(phase==='playing'||!chaseCompanionJoined)ctx.drawImage(chasePoseCanvas,-90,-60);
     ctx.restore();
     if(waveAge>=0&&waveAge<.32)chasePixelArt.drawCast(ctx,{x:p.x,y:p.y+bob},waveAge,chaseSpinAngle(waveAge,s.spinFacing??p.turnDirection),dark);

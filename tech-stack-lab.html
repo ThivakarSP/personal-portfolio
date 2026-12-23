@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Tech stack design lab — Thivakar S P</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tech-stack-lab.css">
+    <script src="tech-stack-lab.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#preview">Skip to design preview</a>
+    <header class="lab-header">
+        <a class="brand" href="index.html" aria-label="Thivakar portfolio">TS<span>.</span></a>
+        <nav aria-label="Page navigation">
+            <a href="index.html#tech">Back to portfolio <span aria-hidden="true">↗</span></a>
+            <button class="theme-button" id="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span aria-hidden="true">◐</span><span id="theme-label">Dark</span></button>
+        </nav>
+    </header>
+
+    <main class="lab-main">
+        <div class="lab-intro">
+            <div>
+                <p class="eyebrow"><span class="status-light"></span> Tech stack design lab</p>
+                <h1>Tools in <em>motion.</em></h1>
+            </div>
+            <p>Seven ways to explore the technologies behind Thivakar’s work. Pick a layout and interact with the real stack.</p>
+        </div>
+
+        <div class="design-selector" role="tablist" aria-label="Tech stack designs" id="design-tabs"></div>
+
+        <section id="preview" class="preview" role="tabpanel" tabindex="0" aria-live="off"></section>
+
+        <footer class="lab-footer">
+            <div id="design-description" class="design-description" aria-live="polite"></div>
+            <div class="preview-controls">
+                <button type="button" id="previous-design" aria-label="Previous design">←</button>
+                <span id="design-position" aria-live="polite"></span>
+                <button type="button" id="next-design" aria-label="Next design">→</button>
+            </div>
+        </footer>
+    </main>
+</body>
+</html>

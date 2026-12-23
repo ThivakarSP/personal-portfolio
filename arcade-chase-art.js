@@ -3,7 +3,25 @@
 // silhouettes are raised to game size with nearest-neighbor sampling.
 const chasePixelArt=(()=>{
     const spiritCache=new Map(),crystalCache=new Map();
-    const palette=dark=>dark?{outline:'#e1e1e1',deep:'#282828',mid:'#777777',light:'#a8a8a8',edge:'#c6c6c6',eye:'#f5f5f5',gemDark:'#565656',gemLight:'#e9e9e9',glint:'#ffffff'}:{outline:'#202020',deep:'#303030',mid:'#666666',light:'#9b9b9b',edge:'#b8b8b8',eye:'#f7f7f7',gemDark:'#666666',gemLight:'#e0e0e0',glint:'#ffffff'};
+    const palettes={
+        shield:{
+            light:{outline:'#55734e',deep:'#344c34',mid:'#76916d',light:'#b4c9aa',edge:'#8ca782',glint:'#f7fbef'},
+            dark:{outline:'#b0cbaa',deep:'#344d38',mid:'#78976e',light:'#c5d8b9',edge:'#91b18a',glint:'#f4fae9'}
+        },
+        spirit:{
+            light:{outline:'#303b42',deep:'#37454a',mid:'#617478',light:'#90a09d',edge:'#acb8b3',eye:'#f4f3e8',glint:'#ffffff'},
+            dark:{outline:'#a4b4b2',deep:'#34434a',mid:'#657d80',light:'#9aaead',edge:'#c1d0c6',eye:'#f6f5e9',glint:'#ffffff'}
+        },
+        crystal:{
+            light:{outline:'#8c7347',mid:'#ba9f6a',light:'#e1cfa3',edge:'#c9af7a',glint:'#fff6df'},
+            dark:{outline:'#d8bc87',mid:'#b49a69',light:'#edd9a9',edge:'#d1b782',glint:'#fff7de'}
+        },
+        damage:{
+            light:{outline:'#9a5d57',mid:'#bc8680',light:'#e3bcb2',edge:'#d09e98',glint:'#fff1ec'},
+            dark:{outline:'#d69d95',mid:'#b47b77',light:'#eac0b8',edge:'#dbada7',glint:'#fff4ee'}
+        }
+    };
+    const palette=(dark,kind='shield')=>palettes[kind][dark?'dark':'light'];
     const sprite=(w,h)=>{const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas};
     function polygon(ctx,points,color){
         // Scanline pixel fill keeps the stepped contour sharp at native resolution.
@@ -20,7 +38,7 @@ const chasePixelArt=(()=>{
     }
     function pixel(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
     function makeSpirit(frame,expression,dark){
-        const art=sprite(32,36),ctx=art.getContext('2d'),c=palette(dark);
+        const art=sprite(32,36),ctx=art.getContext('2d'),c=palette(dark,'spirit');
         const phase=frame*Math.PI*2/24,sway=Math.round(Math.sin(phase)*2),curl=Math.round(Math.sin(phase+.9)*2);
         // A small hooded wraith with ragged, flowing cloak and a masked face.
         polygon(ctx,[[16,2],[11,2],[7,4],[4,8],[3,13],[4,19],[7,24],[9,27],[8+sway,32],[13+sway,30],[16+curl,34],[20+sway,29],[25+curl,31],[24,27],[28,22],[29,16],[28,10],[25,5],[20,2]],c.outline);
@@ -40,7 +58,7 @@ const chasePixelArt=(()=>{
     }
     function spirit(frame,expression,dark){const key=`${+dark}-${frame}-${expression}`;if(!spiritCache.has(key))spiritCache.set(key,makeSpirit(frame,expression,dark));return spiritCache.get(key)}
     function makeCrystal(frame,dark){
-        const art=sprite(28,32),ctx=art.getContext('2d'),c=palette(dark),a=frame*2*Math.PI/32;
+        const art=sprite(28,32),ctx=art.getContext('2d'),c=palette(dark,'crystal'),a=frame*2*Math.PI/32;
         // Eight real facets rotate around the vertical axis, keeping the gem's silhouette solid.
         const project=(radius,y,theta)=>[14+Math.cos(theta)*radius,y+Math.sin(theta)*radius*.14,Math.sin(theta)*radius];
         const top=project(0,2,0),bottom=project(0,30,0),upper=[],lower=[];
@@ -49,10 +67,11 @@ const chasePixelArt=(()=>{
         const face=(vertices,tone)=>faces.push({vertices,tone,depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length});
         for(let i=0;i<8;i++){
             const j=(i+1)%8,theta=a+(i+.5)*Math.PI/4,shade=Math.round(88+100*(.5+.5*Math.cos(theta-.72)));
-            const gray=`rgb(${shade},${shade},${shade})`,bright=Math.min(238,shade+42),dim=Math.max(56,shade-30);
-            face([top,upper[i],upper[j]],`rgb(${bright},${bright},${bright})`);
-            face([upper[i],lower[i],lower[j],upper[j]],gray);
-            face([lower[i],bottom,lower[j]],`rgb(${dim},${dim},${dim})`);
+            const gold=tone=>`rgb(${Math.min(255,tone+24)},${Math.min(255,tone+10)},${Math.max(0,tone-22)})`;
+            const bright=Math.min(238,shade+42),dim=Math.max(56,shade-30);
+            face([top,upper[i],upper[j]],gold(bright));
+            face([upper[i],lower[i],lower[j],upper[j]],gold(shade));
+            face([lower[i],bottom,lower[j]],gold(dim));
         }
         // A one-pixel outline is drawn into a second surface around the completed facet silhouette.
         const body=sprite(28,32),paint=body.getContext('2d');faces.sort((a,b)=>a.depth-b.depth).forEach(f=>polygon(paint,f.vertices,f.tone));
@@ -75,11 +94,11 @@ const chasePixelArt=(()=>{
         target.save();target.translate(q.x,y);target.globalAlpha*=.4+.6*entry;target.imageSmoothingEnabled=false;
         target.drawImage(art,-size/2,-size*16/28,size,size*32/28);
         const sparkle=.5+.5*Math.sin(t*4+q.seed*3);
-        if(sparkle>.35){target.globalAlpha*=sparkle*.78;const x=Math.round(12+Math.sin(phase)*3),sy=Math.round(-10+Math.cos(phase)*3),c=palette(dark);pixel(target,x-1,sy,3,1,c.outline);pixel(target,x,sy-1,1,3,c.outline)}
+        if(sparkle>.35){target.globalAlpha*=sparkle*.78;const x=Math.round(12+Math.sin(phase)*3),sy=Math.round(-10+Math.cos(phase)*3),c=palette(dark,'crystal');pixel(target,x-1,sy,3,1,c.outline);pixel(target,x,sy-1,1,3,c.outline)}
         target.restore();
     }
     function drawBurst(target,f,t,dark){
-        const k=Math.max(0,Math.min(1,(t-f.t)/.42)),fade=1-k,c=palette(dark);
+        const k=Math.max(0,Math.min(1,(t-f.t)/.42)),fade=1-k,c=palette(dark,f.kind==='collect'?'crystal':'shield');
         if(fade<=0)return;target.save();target.globalAlpha=fade*.9;
         for(let i=0;i<9;i++){const a=i*Math.PI*2/9+(f.seed??0),r=5+(f.kind==='collect'?30:21)*(1-Math.pow(1-k,2));const x=Math.round(f.x+Math.cos(a)*r),y=Math.round(f.y+Math.sin(a)*r+5*k);const s=i%3===0?3:2;pixel(target,x,y,s,s,i%2?c.outline:c.light);if(i%3===0){pixel(target,x-1,y+1,5,1,c.outline);pixel(target,x+1,y-1,1,5,c.outline)}}
         target.restore();
@@ -163,7 +182,7 @@ const chasePixelArt=(()=>{
         target.restore();
     }
     function drawAbsorbingCrystal(target,event,pose,t,dark){
-        const c=palette(dark),progress=pose.progress;
+        const c=palette(dark,'crystal'),progress=pose.progress;
         const size=29*(1-.88*Math.pow(progress,1.5));
         const frame=((Math.floor((t*34+event.seed*5))%32)+32)%32,art=crystal(frame,dark);
         target.save();target.imageSmoothingEnabled=false;target.globalAlpha=.98-.2*progress;
@@ -177,7 +196,7 @@ const chasePixelArt=(()=>{
         }target.restore();
     }
     function drawAbsorbImpact(target,event,t,dark){
-        const age=t-event.arrival,progress=Math.max(0,Math.min(1,age/.5)),fade=1-progress,c=palette(dark);
+        const age=t-event.arrival,progress=Math.max(0,Math.min(1,age/.5)),fade=1-progress,c=palette(dark,'crystal');
         if(fade<=0)return;
         const x=event.impactX,y=event.impactY,r=5+30*(1-Math.pow(1-progress,2));
         pixelRing(target,x,y,r,c.outline,fade*.55,event.seed,true);
@@ -198,12 +217,12 @@ const chasePixelArt=(()=>{
         '8':['111','101','111','101','111'],'9':['111','101','111','001','111']
     };
     function drawScorePop(target,event,t,dark){
-        const age=t-event.arrival;if(age<0||age>1.0)return;const c=palette(dark),progress=age/1.0;
+        const age=t-event.arrival;if(age<0||age>1.0)return;const c=palette(dark,'crystal'),progress=age/1.0;
         const pop=1+Math.sin(Math.PI*Math.min(1,age/.22))*.4;
         const x=event.impactX,y=event.impactY-25-29*(1-Math.pow(1-progress,2)),pixels=2.3*pop,text=`+${event.displayAmount??event.amount}`;
         const total=(text.length*4-1)*pixels,fade=1-Math.max(0,(progress-.58)/.42);
         target.save();target.globalAlpha=fade;target.translate(Math.max(total/2+2,Math.min(898-total/2,x)),Math.max(55,y));
-        // Pixel-font digits pop, float upward, and dissolve in monochrome.
+        // Pixel-font digits pop, float upward, and dissolve in the crystal accent.
         for(let i=0;i<text.length;i++){
             const glyph=digitPixels[text[i]];if(!glyph)continue;
             for(let row=0;row<5;row++)for(let col=0;col<3;col++)if(glyph[row][col]==='1'){
@@ -220,10 +239,10 @@ const chasePixelArt=(()=>{
         target.restore();
     }
     function drawDamageImpact(target,event,t,dark){
-        const age=t-event.t,progress=Math.max(0,Math.min(1,age/.62)),fade=1-progress,c=palette(dark);
+        const age=t-event.t,progress=Math.max(0,Math.min(1,age/.62)),fade=1-progress,c=palette(dark,'damage');
         if(age<0||fade<=0)return;
         const ease=1-Math.pow(1-progress,2),x=event.x,y=event.y,a=event.direction;
-        // A fractured monochrome ring and an outward fan of pixel shards emphasize the collision.
+        // A restrained warm ring and an outward fan of pixel shards emphasize the collision.
         pixelRing(target,x,y,9+43*ease,c.outline,fade*.65,a,true);
         target.save();
         for(let i=0;i<13;i++){
@@ -244,7 +263,7 @@ const chasePixelArt=(()=>{
         }
     }
     function drawLives(target,lives,damage,t,dark){
-        const c=palette(dark),age=t-(damage?.t??-10);
+        const c=palette(dark,'damage'),age=t-(damage?.t??-10);
         for(let i=0;i<3;i++){
             const x=425+i*25,y=25,active=i<lives,lost=i===damage?.lostIndex&&age>=0&&age<.65;
             if(!lost){drawHeart(target,x,y,2.25,active,c.outline,c.mid);continue;}
@@ -258,7 +277,7 @@ const chasePixelArt=(()=>{
     }
     function drawDamagePop(target,event,t,dark){
         const age=t-event.t;if(age<.06||age>.78)return;
-        const c=palette(dark),progress=(age-.06)/.72,pop=1+.25*Math.sin(Math.PI*Math.min(1,progress/.30));
+        const c=palette(dark,'damage'),progress=(age-.06)/.72,pop=1+.25*Math.sin(Math.PI*Math.min(1,progress/.30));
         const size=2.8*pop,x=Math.max(15,Math.min(885,event.x+Math.cos(event.direction)*11)),y=Math.max(55,event.y-27-24*(1-Math.pow(1-progress,2)));
         const fade=1-Math.max(0,(progress-.48)/.52),text='-1';target.save();target.globalAlpha=fade;target.translate(x-3.5*size,y);
         for(let i=0;i<text.length;i++)for(let row=0;row<5;row++)for(let col=0;col<3;col++)if(digitPixels[text[i]][row][col]==='1'){

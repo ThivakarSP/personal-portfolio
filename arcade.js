@@ -214,6 +214,13 @@ async function start(event){
 }
 function end(message='Time is up!'){
     if(phase!=='playing')return;
+    const isChase=game.id==='chase';
+    const remainingLives=isChase&&elapsed>=game.duration?Math.max(0,state.lives):0;
+    const survivalBonus=remainingLives*chaseLifeBonus;
+    const crystalScore=score;
+    score+=survivalBonus;
+    if(isChase&&elapsed>=game.duration)$('timer').textContent=0;
+    const roundSummary=isChase&&remainingLives>0?`${message} ${crystalScore.toLocaleString()} crystal points + ${survivalBonus.toLocaleString()} survival bonus (${remainingLives} ${remainingLives===1?'life':'lives'} left).`:message;
     const name=state.roundName??playerName(),rows=ranks(),previousTop=rows[0]?.score??0,previousBest=personalBest(name);
     const rankedBest=game.id==='chase'&&name===playerName()?chaseGlobalLeaderboard.best():0;
     const newBest=score>Math.max(previousBest,rankedBest);
@@ -224,14 +231,14 @@ function end(message='Time is up!'){
     const achievement=score>previousTop?'Top score!':score>previousBest?'New personal best!':'Try again to beat your record.';
     if(game.id==='chase'){
         const roundId=state.globalRoundId;
-        const resultText=score>0&&state.challenge?'Verifying your global score…':score>0?'Practice score saved on this browser.':'Collect crystals to enter the global leaderboard.';
+        const resultText=score>0&&state.challenge?'Verifying your global score…':score>0?'Practice score saved on this browser.':'Collect crystals or survive the round to enter the global leaderboard.';
         const resultTag=newBest?'NEW PERSONAL BEST':'ROUND COMPLETE';
-        overlay(resultTag,`${score.toLocaleString()} points`,`${message} ${resultText}`,'Play again →');$('feedback').textContent=newBest?'New personal best!':message;
+        overlay(resultTag,`${score.toLocaleString()} points`,`${roundSummary} ${resultText}`,'Play again →');$('feedback').textContent=newBest?'New personal best!':survivalBonus?`+${survivalBonus} survival bonus`:message;
         if(score>0&&state.challenge)chaseGlobalLeaderboard.queue({challenge:state.challenge,score,crystals:state.crystals,duration:Math.round(elapsed*1000),replay:state.replay},result=>{
             if(game.id!=='chase'||phase!=='ended'||state.globalRoundId!==roundId)return;
             if(result.kind==='submitted')playGameSound('verified');
             const text=result.kind==='submitted'?`Verified global personal best: ${result.best.toLocaleString()}${result.rank?` · Rank #${result.rank}`:''}.`:result.kind==='pending'?'Score saved locally. Global verification pending.':'Score saved locally. Global verification was rejected.';
-            $('overlay-message').textContent=`${message} ${text}`;
+            $('overlay-message').textContent=`${roundSummary} ${text}`;
         });
     }else{overlay('ROUND COMPLETE',`${score.toLocaleString()} points`,`${message} ${achievement}`,'Play again →');$('feedback').textContent=message;}
 }

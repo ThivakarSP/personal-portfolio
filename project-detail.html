@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />
-    <link rel="stylesheet" href="/pocket-sage.css?v=tour-caption">
+    <link rel="stylesheet" href="/pocket-sage.css?v=sage-colour">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -296,13 +296,6 @@
             border-bottom: 1px solid var(--border);
         }
 
-        .section-num {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.95rem;
-            color: var(--text-dim);
-            font-weight: 700;
-        }
-
         .section-title {
             font-size: 1.6rem;
             font-weight: 800;
@@ -413,15 +406,6 @@
             border-radius: 4px;
         }
 
-        .decision-tag {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: var(--primary);
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-        }
-
         .decision-title {
             font-size: 1.2rem;
             font-weight: 800;
@@ -519,7 +503,7 @@
     <nav class="case-nav">
         <div class="case-nav-left">
             <a href="index.html#projects" class="back-link">&#8592; Back to Portfolio</a>
-            <span class="case-serial">CASE STUDY // SPEC-01</span>
+            <span class="case-serial">Project overview</span>
         </div>
         <button class="theme-toggle-btn" id="theme-toggle" aria-pressed="false" onclick="toggleTheme()">
             <span id="theme-icon" aria-hidden="true">&#9680;</span>
@@ -584,8 +568,7 @@
         <!-- Section 1: Problem -->
         <section class="case-section">
             <div class="section-header">
-                <span class="section-num">01 //</span>
-                <h2 class="section-title">The Engineering Challenge &amp; Constraints</h2>
+                <h2 class="section-title">Project goals</h2>
             </div>
             <p class="case-text">
                 In multi-channel alert systems (monitoring, financial anomalies, verification OTPs), standard synchronous HTTP calls fail when recipient services (SMTP servers, SMS gateways, APNS) experience transient latency spikes or throttling. A blocking request thread can exhaust backend connection pools within seconds.
@@ -604,8 +587,7 @@
         <!-- Section 2: Architecture Pipeline -->
         <section class="case-section" id="architecture">
             <div class="section-header">
-                <span class="section-num">02 //</span>
-                <h2 class="section-title">System Architecture &amp; Data Pipeline Flow</h2>
+                <h2 class="section-title">How it works</h2>
             </div>
             <p class="case-text">
                 Kafka decouples HTTP ingestion from fanout. Redis deduplication protects the ingest path, while workers use PostgreSQL preferences and templates to enqueue channel-specific delivery jobs in Asynq.
@@ -613,8 +595,7 @@
 
             <div class="arch-diagram-box">
                 <div class="arch-diagram-title">
-                    <span>FIGURE 1: ASYNCHRONOUS FANOUT TOPOLOGY</span>
-                    <span>ASYNC PROCESSING</span>
+                    <span>Notification pipeline</span>
                 </div>
                 <div class="pipeline-nodes-row">
                     <div class="p-node">
@@ -650,34 +631,29 @@
         <!-- Section 3: Technical Decisions -->
         <section class="case-section">
             <div class="section-header">
-                <span class="section-num">03 //</span>
-                <h2 class="section-title">Critical Architectural Decisions &amp; Trade-offs</h2>
+                <h2 class="section-title">Design decisions</h2>
             </div>
 
             <div class="decisions-grid">
                 <div class="decision-card">
-                    <div class="decision-tag">DECISION // MESSAGE BROKER</div>
                     <h3 class="decision-title">Kafka Event Bus</h3>
                     <p class="decision-desc">
                         Business events are published to the Kafka ingestion topic and consumed asynchronously, allowing the API and fanout worker to operate independently.
                     </p>
                 </div>
                 <div class="decision-card">
-                    <div class="decision-tag">DECISION // IDEMPOTENCY</div>
                     <h3 class="decision-title">Redis Event Deduplication</h3>
                     <p class="decision-desc">
                         An atomic Redis <code>SETNX</code> operation records the event's idempotency key with expiry, suppressing duplicate submissions during the 24-hour window.
                     </p>
                 </div>
                 <div class="decision-card">
-                    <div class="decision-tag">DECISION // RUNTIME</div>
                     <h3 class="decision-title">Audience &amp; Template Processing</h3>
                     <p class="decision-desc">
                         The worker resolves recipient preferences stored in PostgreSQL, filters opted-out channels and renders localized templates using Go's template library.
                     </p>
                 </div>
                 <div class="decision-card">
-                    <div class="decision-tag">DECISION // FAULT ISOLATION</div>
                     <h3 class="decision-title">Asynq Delivery Queues</h3>
                     <p class="decision-desc">
                         Redis-backed Asynq queues manage rate-limited delivery work and retries. Provider integrations can run in dry-run mode while Prometheus reports throughput, errors and latency.
@@ -690,8 +666,7 @@
         <!-- Section 4: Live Terminal Sandbox -->
         <section class="case-section" id="live-simulator">
             <div class="section-header">
-                <span class="section-num">04 //</span>
-                <h2 class="section-title">Simulated Execution Log</h2>
+                <h2 class="section-title">Example delivery flow</h2>
             </div>
             <p class="case-text">
                 Replay an example of an accepted event moving through deduplication, Kafka, audience filtering, and the delivery queue in dry-run mode.
@@ -704,7 +679,7 @@
                         <span class="t-dot"></span>
                         <span class="t-dot"></span>
                     </div>
-                    <span>FANOUT PIPELINE // DRY-RUN EXAMPLE</span>
+                    <span>Dry-run example</span>
                     <div class="terminal-replay-controls"><span id="terminal-status" role="status">STREAM: READY</span><button type="button" id="terminal-replay">Replay</button></div>
                 </div>
                 <div class="terminal-body" id="terminal-stream">
@@ -722,8 +697,7 @@
         <!-- Footer Navigation -->
         <footer class="case-footer">
             <div>
-                <span class="case-serial">SYSTEM DOSSIER ARCHIVE</span>
-                <p style="font-weight:700; margin-top:4px;">Thivakar S P &mdash; System Architect &amp; Backend Engineer</p>
+                <p style="font-weight:700; margin:0;">Thivakar S P</p>
             </div>
             <div style="display:flex; gap:12px;">
                 <a href="https://github.com/ThivakarSP/async-notification-fanout-engine" target="_blank" rel="noopener noreferrer" class="action-btn action-outline">&#8599; GitHub Repository</a>
@@ -796,6 +770,6 @@
         renderTheme(savedTheme === 'dark' || savedTheme === 'dark-mode');
     </script>
     <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
-    <script type="module" src="/pocket-sage.js?v=project-reference"></script>
+    <script type="module" src="/pocket-sage.js?v=simple-copy"></script>
 </body>
 </html>
