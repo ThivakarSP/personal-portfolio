@@ -47,8 +47,9 @@
     </noscript>
 
 
-    <link rel="stylesheet" href="/pocket-sage.css?v=single-sage">
+    <link rel="stylesheet" href="/pocket-sage.css?v=tour-caption">
     <link rel="stylesheet" href="/sage-chat-poses.css?v=21">
+    <link rel="stylesheet" href="/sage-perch.css?v=broom-flight">
     <script>
         (function () {
             try {
@@ -2210,7 +2211,6 @@
             box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
         }
 
-        /* Rotation Indicator (v5 Height Wave + Fill) */
         .indicator-wrap {
             display: flex;
             gap: 5px;
@@ -2221,55 +2221,30 @@
             width: 24px;
             height: 6px;
             border-radius: 4px;
-            background: #000000;
+            background: color-mix(in srgb, var(--primary) 22%, transparent);
             cursor: pointer;
             position: relative;
             overflow: hidden;
-            transition: background 0.3s ease;
-            /* Reset native button styles */
-            border: none;
+            border: 0;
             padding: 0;
             appearance: none;
-            -webkit-appearance: none;
-        }
-
-        body.dark-mode .indicator-pill {
-            background: #ffffff;
         }
 
         .indicator-pill.active {
-            height: 6px;
-            background: #000000;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 46%, transparent);
         }
 
         .indicator-pill .fill {
             position: absolute;
-            left: 0;
-            bottom: 0;
-            height: 100%;
-            width: 0%;
+            inset: 0;
             background: var(--primary);
-            border-radius: 99px;
+            border-radius: inherit;
+            transform: scaleX(0);
+            transform-origin: left center;
         }
 
-        @media (prefers-reduced-motion: no-preference) {
-            .indicator-pill {
-                transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
-            }
-
-            .indicator-pill.active .fill {
-                animation: pillFill 5.5s linear forwards;
-            }
-        }
-
-        @keyframes pillFill {
-            from {
-                width: 0%;
-            }
-
-            to {
-                width: 100%;
-            }
+        @media (prefers-reduced-motion: reduce) {
+            .indicator-pill.active .fill { transform: scaleX(1) !important; }
         }
 
         /* Tooltip and Social Icons */
@@ -2419,8 +2394,8 @@
             --amber-soft: rgba(255, 255, 255, 0.12);
         }
 
-        /* Strict monochrome filter for all images, SVGs, certs, and devicons */
-        img,
+        /* Keep the portfolio monochrome while preserving Sage’s lounge artwork. */
+        img:not(.sage-perch-img),
         svg,
         i[class*="devicon-"],
         i[class^="devicon-"],
@@ -2809,35 +2784,37 @@
         }
 
         .site-footer {
-            margin-top: 2rem;
-            padding: 1.75rem 0 1.5rem;
-            border-top: 1px solid rgba(0, 0, 0, 0.15);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.75rem 1.5rem;
-            font-size: 0.9rem;
-            color: var(--text-dim);
-        }
-
-        .site-footer p {
-            margin: 0;
-        }
-
-        .site-footer .footer-brand {
+            gap: .5rem 1.25rem;
+            margin: 1rem 0 5.5rem;
+            padding: .85rem 0;
+            border-top: 1px solid color-mix(in srgb, var(--text-main) 22%, transparent);
             color: var(--text-main);
-            font-weight: 700;
+        }
+
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .15rem 1.25rem;
         }
 
         .site-footer a {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            min-height: 2.75rem;
             color: inherit;
+            font-size: .9rem;
             text-decoration: underline;
-            text-underline-offset: 3px;
+            text-underline-offset: .2em;
         }
 
-        body.dark-mode .site-footer {
-            border-top-color: rgba(255, 255, 255, 0.2);
+        .site-footer a:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 3px;
         }
 
         .form-group input,
@@ -3082,16 +3059,21 @@
                     <div class="hero-right">
                         <section class="sage-lounge fade-in-up delay-300" id="sage-lounge" aria-labelledby="sage-lounge-title">
                             <div class="sage-lounge-heading">
-                                <h2 id="sage-lounge-title" class="sage-lounge-name">Pocket Sage</h2>
+                                <div class="sage-lounge-identity">
+                                    <h2 id="sage-lounge-title" class="sage-lounge-name">Pocket Sage</h2>
+                                    <div class="sage-lounge-status" role="status">
+                                        <span class="rag-status-dot" aria-hidden="true"></span>
+                                        <span class="rag-status-label">Your guide to Thivakar's work</span>
+                                    </div>
+                                </div>
                                 <div class="sage-chat-tools">
-                                    <button type="button" class="sage-lounge-tour"><span class="sage-lounge-tour-label">Fly alongside</span><span aria-hidden="true">↗</span></button>
+                                    <button type="button" class="sage-lounge-tour"><span class="sage-lounge-tour-label">Let’s fly</span><span aria-hidden="true">↗</span></button>
                                     <details class="sage-lounge-options">
-                                        <summary aria-label="Sage settings" title="Sage settings">···</summary>
+                                        <summary aria-label="Sage settings" title="Sage settings"><span aria-hidden="true">•••</span></summary>
                                         <div class="sage-lounge-menu">
                                             <button type="button" data-sage-sound-toggle>Sound</button>
                                             <button type="button" class="sage-rest-btn" aria-pressed="false">Rest</button>
                                             <button type="button" class="rag-clear-btn">Clear conversation</button>
-                                            <a href="sage-chat-poses.html">Choose Sage’s pose</a>
                                         </div>
                                     </details>
                                 </div>
@@ -3100,7 +3082,7 @@
                                 <div class="rag-messages sage-lounge-messages" role="log" aria-label="Conversation with Pocket Sage" tabindex="0"></div>
                                 <div class="sage-chat-footer">
                                     <form class="sage-lounge-composer rag-input-area">
-                                        <input type="text" id="rag-input" name="question" class="rag-input" placeholder="Ask Sage…" aria-label="Ask Pocket Sage a question" maxlength="500" enterkeyhint="send" autocomplete="off" required>
+                                        <input type="text" id="rag-input" name="question" class="rag-input" placeholder="Ask about Thivakar’s work…" aria-label="Ask Pocket Sage a question" maxlength="500" enterkeyhint="send" autocomplete="off" required>
                                         <button type="submit" class="rag-send" aria-label="Send question">↑</button>
                                     </form>
                                     <div class="sage-lounge-scene" data-scene="parked" aria-hidden="true">
@@ -4679,10 +4661,8 @@
             </div>
             <div class="workflow-header">
                 <h2>Spellbound Chase.<br>Fight alongside Sage.</h2>
-                <p>Guide Sage with your cursor, collect crystals, and dodge spirits. Click or tap for a protective shield during the 35-second chase.</p>
-                <a href="arcade.html" style="display:inline-flex;align-items:center;gap:.5rem;margin-top:1rem;padding:.7rem 1rem;border:1px solid var(--primary);border-radius:8px;font-weight:600;">Explore Sage Arcade &rarr;</a>
             </div>
-            <iframe id="spellbound-chase-frame" src="arcade.html?embed=chase&amp;v=arena-boundaries" title="Play Spellbound Chase with Sage" loading="lazy" style="display:block;width:100%;height:760px;border:0;background:transparent;" allow="fullscreen"></iframe>
+            <iframe id="spellbound-chase-frame" src="arcade.html?embed=chase&amp;v=english-names" title="Play Spellbound Chase with Sage" loading="lazy" style="display:block;width:100%;height:760px;border:0;background:transparent;" allow="fullscreen"></iframe>
             <script>
                 (() => {
                     const frame = document.getElementById('spellbound-chase-frame');
@@ -4729,24 +4709,24 @@
                     <div class="form-group">
                         <label for="contact-name">YOUR NAME*</label>
                         <input type="text" id="contact-name" name="name" placeholder="Karthik Raj"
-                            autocomplete="name" aria-describedby="contact-name-error" required>
+                            autocomplete="name" maxlength="100" aria-describedby="contact-name-error" required>
                         <span class="contact-error" id="contact-name-error" hidden></span>
                     </div>
                     <div class="form-group">
                         <label for="contact-email">YOUR EMAIL*</label>
                         <input type="email" id="contact-email" name="email" placeholder="karthik.raj@gmail.com"
-                            autocomplete="email" spellcheck="false" aria-describedby="contact-email-error" required>
+                            autocomplete="email" maxlength="254" spellcheck="false" aria-describedby="contact-email-error" required>
                         <span class="contact-error" id="contact-email-error" hidden></span>
                     </div>
                     <div class="form-group full-width">
                         <label for="contact-message">LET'S TALK DETAILS*</label>
                         <textarea id="contact-message" name="message" placeholder="Share your ideas, challenges, or goals here…"
-                            rows="4" aria-describedby="contact-message-error" required></textarea>
+                            rows="4" maxlength="3000" aria-describedby="contact-message-error" required></textarea>
                         <span class="contact-error" id="contact-message-error" hidden></span>
                     </div>
                 </div>
                 <div class="form-submit">
-                    <button type="submit" class="btn-submit">Prepare email <span class="icon">&rarr;</span></button>
+                    <button type="submit" class="btn-submit">Send message <span class="icon" aria-hidden="true">&rarr;</span></button>
                 </div>
                 <p class="form-status" id="contact-form-status" role="status" aria-live="polite"
                     aria-atomic="true"></p>
@@ -4755,11 +4735,13 @@
         </main>
 
         <footer class="site-footer">
-            <p><span class="footer-brand">Thivakar S P</span> — System Architect &amp; Backend Engineer</p>
-            <p><a href="#home">Back to top ↑</a></p>
+            <nav class="footer-links" aria-label="Footer links">
+                <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+                <a href="https://linkedin.com/in/ThivakarSP" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+                <a href="mailto:contact@thivakar.com">Email <span aria-hidden="true">↗</span></a>
+            </nav>
+            <a href="#home">Back to top <span aria-hidden="true">↑</span></a>
         </footer>
-
-        <div class="spacer" style="height: 60px;"></div>
     </div>
 
     <!-- Smooth scroll handled natively by CSS scroll-behavior: smooth -->
@@ -4874,23 +4856,30 @@
         const quoteTitleElement = document.getElementById('dynamic-quote-title');
         const quoteDescElement = document.getElementById('dynamic-quote-desc');
         const metricsElement = document.getElementById('dynamic-metrics');
+        const roleIndicators = document.querySelectorAll('.indicator-pill');
+        const roleMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        const roleDuration = 5500;
+        let roleElapsed = 0;
+        let lastRoleFrame = null;
+        let roleVisible = true;
 
 
         function goToSlide(index) {
-            document.querySelectorAll('.indicator-pill').forEach((pill, i) => {
+            roleElapsed = 0;
+            lastRoleFrame = null;
+            roleIndicators.forEach((pill, i) => {
                 pill.classList.toggle('active', i === index);
                 pill.setAttribute('aria-pressed', String(i === index));
-                pill.querySelector('.fill').style.width = i <= index ? '100%' : '0%';
+                pill.querySelector('.fill').style.transform = i < index ? 'scaleX(1)' : 'scaleX(0)';
             });
         }
 
         function updateRole(newIndex) {
             roleIndex = newIndex;
 
-            // Immediately switch text without delay
             roleElement.innerHTML = roles[roleIndex].title;
-            quoteTitleElement.innerHTML = roles[roleIndex].quoteTitle;
-            quoteDescElement.innerHTML = roles[roleIndex].quoteDesc;
+            quoteTitleElement.textContent = roles[roleIndex].quoteTitle;
+            quoteDescElement.textContent = roles[roleIndex].quoteDesc;
 
             // Update metrics
             if (metricsElement) {
@@ -4907,10 +4896,40 @@
             goToSlide(roleIndex);
         }
 
-        document.querySelectorAll('.indicator-pill').forEach((pill, index) => {
-            pill.addEventListener('click', () => updateRole(index));
+        roleIndicators.forEach((pill, index) => {
+            pill.addEventListener('click', () => {
+                if (index === roleIndex) return;
+                updateRole(index);
+                window.SageAudio?.play('slide');
+            });
         });
         goToSlide(0);
+
+        const roleObserver = new IntersectionObserver(([entry]) => {
+            roleVisible = entry.isIntersecting;
+            lastRoleFrame = null;
+        });
+        roleObserver.observe(roleElement);
+        document.addEventListener('visibilitychange', () => { lastRoleFrame = null; });
+
+        // Use one clock for the visible progress and slide change.
+        function tickRole(now) {
+            requestAnimationFrame(tickRole);
+            if (!roleVisible || document.hidden || roleMotion.matches ||
+                document.documentElement.classList.contains('sage-intro-pending') ||
+                document.activeElement?.closest('.indicator-wrap')) {
+                lastRoleFrame = null;
+                return;
+            }
+            if (lastRoleFrame !== null) roleElapsed += now - lastRoleFrame;
+            lastRoleFrame = now;
+            if (roleElapsed >= roleDuration) {
+                updateRole((roleIndex + 1) % roles.length);
+                return;
+            }
+            roleIndicators[roleIndex].querySelector('.fill').style.transform = 'scaleX(' + roleElapsed / roleDuration + ')';
+        }
+        requestAnimationFrame(tickRole);
 
         document.querySelectorAll('[data-motion-toggle]').forEach(button => {
             button.addEventListener('click', () => {
@@ -5039,6 +5058,7 @@
             document.getElementById('certLightboxTitle').innerText = title;
             document.getElementById('certLightboxMeta').innerText = meta || 'OFFICIAL VERIFIED DOCUMENT';
             modal.classList.add('is-open');
+            window.SageAudio?.play('preview-open');
             document.body.style.overflow = 'hidden';
             const closeBtn = modal.querySelector('.lightbox-close-btn');
             if (closeBtn) {
@@ -5050,6 +5070,7 @@
             const modal = document.getElementById('certLightboxModal');
             if (!modal || !modal.classList.contains('is-open')) return;
             modal.classList.remove('is-open');
+            window.SageAudio?.play('preview-close');
             document.body.style.overflow = '';
             if (certLightboxReturnFocus && document.contains(certLightboxReturnFocus)) {
                 certLightboxReturnFocus.focus();
@@ -5095,10 +5116,12 @@
             }
         });
 
-        // Prepare a real email draft using the published contact address.
+        // Send through the contact API, with an email link when delivery is unavailable.
         const contactForm = document.getElementById('contact-form');
         if (contactForm) {
             const status = document.getElementById('contact-form-status');
+            const submit = contactForm.querySelector('button[type="submit"]');
+            let lastAttempt = null;
             const validate = (field) => {
                 const error = document.getElementById(`${field.id}-error`);
                 field.setCustomValidity(field.value && !field.value.trim() ? 'Enter a value here.' : '');
@@ -5108,15 +5131,19 @@
                 if (field.validity.valid) field.removeAttribute('aria-invalid');
                 else field.setAttribute('aria-invalid', 'true');
             };
-            contactForm.addEventListener('invalid', (event) => validate(event.target), true);
+            contactForm.addEventListener('invalid', (event) => {
+                validate(event.target);
+                window.SageAudio?.play('form-error');
+            }, true);
             contactForm.addEventListener('input', (event) => {
                 if (status) { status.replaceChildren(); delete status.dataset.state; }
                 const field = event.target;
                 if (field.hasAttribute('aria-invalid')) validate(field);
                 else if (field.required) field.setCustomValidity(field.value && !field.value.trim() ? 'Enter a value here.' : '');
             });
-            contactForm.addEventListener('submit', (event) => {
+            contactForm.addEventListener('submit', async (event) => {
                 event.preventDefault();
+                if (submit.disabled) return;
                 if (!contactForm.checkValidity()) { contactForm.reportValidity(); return; }
                 const nameInput = document.getElementById('contact-name');
                 const emailInput = document.getElementById('contact-email');
@@ -5127,6 +5154,44 @@
                     (!name ? nameInput : messageInput).focus();
                     return;
                 }
+                const fields = JSON.stringify({ name, email, message });
+                if (lastAttempt?.fields !== fields) {
+                    lastAttempt = { fields, id: crypto.randomUUID() };
+                }
+                const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+                const backend = local ? 'http://localhost:8000' : 'https://pocket-sage-backend.onrender.com';
+                submit.disabled = true;
+                contactForm.setAttribute('aria-busy', 'true');
+                status.textContent = 'Sending your message…';
+                let failure = 'Delivery could not be confirmed. Try again or use your email app.';
+                try {
+                    const response = await fetch(backend + '/api/contact', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, email, message, request_id: lastAttempt.id }),
+                        signal: AbortSignal.timeout(45000)
+                    });
+                    if (response.status === 204) {
+                        if (nameInput.value.trim() === name && emailInput.value.trim() === email && messageInput.value.trim() === message) {
+                            contactForm.reset();
+                        }
+                        lastAttempt = null;
+                        status.dataset.state = 'success';
+                        status.textContent = 'Message sent.';
+                        window.SageAudio?.play('draft');
+                        return;
+                    }
+                    if (response.status === 503 || response.status === 404) {
+                        failure = 'Website email is unavailable. You can open a draft in your email app.';
+                    } else if (response.status === 429) {
+                        failure = 'Please wait before trying again, or use your email app.';
+                    }
+                } catch (_) {
+                    // The visitor can retry the same request or use their email app.
+                } finally {
+                    submit.disabled = false;
+                    contactForm.removeAttribute('aria-busy');
+                }
                 const subject = `Portfolio inquiry from ${name}`;
                 const body = `Hello Thivakar,\n\n${message}\n\nFrom ${name}\nEmail ${email}`;
                 const draft = document.createElement('a');
@@ -5135,15 +5200,14 @@
                 draft.textContent = 'Open email draft →';
                 draft.style.fontWeight = '600';
                 draft.style.textDecoration = 'underline';
-                if (status) {
-                    status.dataset.state = 'success';
-                    status.replaceChildren(document.createTextNode('Your message is ready. '), draft);
-                }
+                window.SageAudio?.play('form-error');
+                delete status.dataset.state;
+                status.replaceChildren(document.createTextNode(failure + ' '), draft);
             });
         }
     </script>
 
-    <script type="module" src="/pocket-sage.js?v=chat-limit"></script>
+    <script type="module" src="/pocket-sage.js?v=tour-caption"></script>
 
     <!-- Floating Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Section navigation">

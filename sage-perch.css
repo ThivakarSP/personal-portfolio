@@ -1,0 +1,206 @@
+/* The same seated Sage and broom travel from the lounge into flight. */
+#sage-lounge .sage-lounge-messages {
+    padding-bottom: 90px !important;
+    scroll-padding-bottom: 90px;
+}
+#sage-lounge .sage-chat-footer {
+    --perch-width: 84px;
+    --perch-height: 110px;
+    --perch-overhang: 34px;
+    position: relative;
+    display: block;
+    min-height: 0;
+    overflow: visible;
+}
+#sage-lounge .sage-lounge-composer {
+    width: 100%;
+    max-width: 100%;
+    margin-top: calc(var(--perch-overhang) + 5px);
+}
+#sage-lounge .sage-lounge-scene {
+    position: static;
+    min-height: 0;
+    height: 0;
+    width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+}
+#sage-lounge #home-dock {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% - var(--perch-overhang));
+    width: var(--perch-width);
+    height: var(--perch-height);
+    pointer-events: none;
+    z-index: 6;
+}
+
+/* Replace only the home companion artwork; Spellbound Chase still owns its cursor. */
+#sage-follower.has-perch-rig :is(.sage-pixel, .sage-broom, .sage-chat-figure, .sage-rider),
+#sage-follower.has-perch-rig .sage-sprite::before { display: none !important; }
+#sage-follower.has-perch-rig.using-arcade-art .sage-perch-rig,
+#sage-follower.has-perch-rig.in-arcade-round .sage-perch-rig { visibility: hidden; }
+
+.sage-perch-rig {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 76.36%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    overflow: visible;
+}
+.sage-perch-assembly {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+    transform-origin: 50% 69%;
+    transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+}
+#sage-follower.flying .sage-sprite:not(.fly-left) .sage-perch-assembly {
+    transform: rotateY(0deg);
+}
+.sage-perch-figure {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 69%;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .16));
+}
+.sage-perch-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    user-select: none;
+}
+
+/* The horizontal broom rests on the ledge and slides directly beneath her. */
+.sage-perch-broom {
+    top: 68%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 260px;
+    height: 87px;
+    transform-origin: 52% 53%;
+    transform: translate(-50%, -50%) translate(138px, -12px) rotate(2deg);
+    transition: transform .66s cubic-bezier(.22, 1, .36, 1);
+    filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .13));
+}
+.sage-perch-rig.is-mounted .sage-perch-broom {
+    transform: translate(-50%, -50%) translate(0, 3px) rotate(-3deg);
+}
+#sage-follower.flying .sage-sprite:not(.hovering) .sage-perch-rig.is-mounted .sage-perch-broom {
+    transform: translate(-50%, -50%) translate(0, 3px) rotate(-10deg);
+}
+
+/* Independent layers keep the seat and limb joints connected. */
+.sage-perch-body {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 68%;
+    animation: sagePerchBreathe 5.8s ease-in-out infinite;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
+}
+.sage-perch-upper {
+    clip-path: polygon(0 28%, 40% 28%, 46% 30%, 48% 33.5%, 60% 33.5%, 64% 30%, 100% 30%, 100% 71%, 0 71%);
+}
+.sage-perch-head {
+    clip-path: polygon(0 0, 100% 0, 100% 31%, 64% 31%, 60% 34.5%, 48% 34.5%, 46% 31%, 40% 29%, 0 29%);
+    transform-origin: 49% 30%;
+    transition: transform .48s cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
+}
+.sage-perch-legs {
+    clip-path: inset(68% 0 0 0);
+    transform-origin: 56% 69%;
+    animation: sagePerchFeet 8.4s ease-in-out infinite;
+    transition: transform .62s cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
+}
+
+/* Only parked Sage reacts to conversation; flight retains her physical pose. */
+#sage-lounge[data-sage-chat-pose="listening"] .sage-perch-rig:not(.is-mounted) .sage-perch-body { transform: rotate(3deg); }
+#sage-lounge[data-sage-chat-pose="listening"] .sage-perch-rig:not(.is-mounted) .sage-perch-head { transform: translateY(1px) rotate(12deg); }
+#sage-lounge[data-sage-chat-pose="thinking"] .sage-perch-rig:not(.is-mounted) .sage-perch-body { transform: rotate(-2deg); }
+#sage-lounge[data-sage-chat-pose="thinking"] .sage-perch-rig:not(.is-mounted) .sage-perch-head {
+    transform: rotate(-9deg);
+    animation: sagePerchPonder 4.8s ease-in-out infinite;
+}
+#sage-lounge[data-sage-chat-pose="speaking"] .sage-perch-rig:not(.is-mounted) .sage-perch-body { transform: rotate(1.5deg); }
+#sage-lounge[data-sage-chat-pose="speaking"] .sage-perch-rig:not(.is-mounted) .sage-perch-head {
+    transform: rotate(-2deg);
+    animation: sagePerchReply 1.7s ease-in-out both;
+}
+#sage-lounge:is([data-sage-chat-pose="error"], [data-sage-chat-pose="resting"], [data-sage-chat-pose="dozing"]) .sage-perch-rig:not(.is-mounted) .sage-perch-head { transform: rotate(6deg); }
+#sage-lounge:is([data-sage-chat-pose="listening"], [data-sage-chat-pose="thinking"], [data-sage-chat-pose="speaking"]) .sage-perch-legs { animation-play-state: paused; }
+
+/* No replacement pose frames: the broom and the same body move together. */
+.sage-perch-rig.is-mounted .sage-perch-body { transform: rotate(5deg) translateX(3px); }
+.sage-perch-rig.is-mounted .sage-perch-head { transform: rotate(-3deg); }
+.sage-perch-rig.is-mounted .sage-perch-legs { transform: rotate(8deg); animation-play-state: paused; }
+#sage-follower.flying .sage-sprite:not(.hovering) .sage-perch-rig.is-mounted .sage-perch-body { transform: rotate(14deg) translateX(5px); }
+#sage-follower.flying .sage-sprite:not(.hovering) .sage-perch-rig.is-mounted .sage-perch-legs { transform: rotate(23deg); }
+#sage-follower.flying .sage-perch-rig.is-mounted .sage-perch-assembly { animation: sagePerchGlide 3.2s ease-in-out infinite; }
+
+body.dark-mode .sage-perch-figure {
+    filter: drop-shadow(0 0 3px rgba(204, 220, 198, .25)) drop-shadow(0 8px 12px rgba(0, 0, 0, .48));
+}
+.sage-perch-shadow {
+    position: absolute;
+    left: 45%;
+    top: 67.5%;
+    width: 56px;
+    height: 8px;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: radial-gradient(ellipse, rgba(0, 0, 0, .2), transparent 72%);
+    opacity: .7;
+    transition: opacity .35s ease;
+}
+.sage-perch-rig.is-mounted .sage-perch-shadow { opacity: 0; }
+body.dark-mode .sage-perch-shadow { background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 72%); }
+
+@media (max-width: 640px) {
+    #sage-lounge .sage-lounge-messages {
+        padding-bottom: 76px !important;
+        scroll-padding-bottom: 76px;
+    }
+    #sage-lounge .sage-chat-footer {
+        --perch-width: 74px;
+        --perch-height: 96px;
+        --perch-overhang: 30px;
+    }
+}
+@keyframes sagePerchBreathe {
+    0%, 100% { scale: 1 1; }
+    50% { scale: 1 1.014; }
+}
+@keyframes sagePerchPonder {
+    0%, 100% { rotate: 0deg; }
+    50% { rotate: -2deg; }
+}
+@keyframes sagePerchReply {
+    0%, 100% { rotate: 0deg; }
+    22% { rotate: 7deg; }
+    45% { rotate: -2deg; }
+    68% { rotate: 5deg; }
+    88% { rotate: 0deg; }
+}
+@keyframes sagePerchFeet {
+    0%, 100% { rotate: 0deg; }
+    25% { rotate: 1.8deg; }
+    65% { rotate: -1.2deg; }
+}
+@keyframes sagePerchGlide {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sage-perch-rig *, .sage-perch-rig { animation: none !important; transition: none !important; }
+}

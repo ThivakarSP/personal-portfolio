@@ -17,7 +17,30 @@ const chaseGlobalLeaderboard=(()=>{
     }
     function guestName(){return `Guest-${playerId().slice(0,5).toUpperCase()}`}
     function handleFor(name){return name&&name.trim()?name.trim():guestName()}
-    const validHandle=name=>/^[\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,17}$/u.test(name);
+    // Keep the browser feedback aligned with the server's leaderboard name policy.
+    const inappropriateTerms = [
+        "(?:f[ ._*-]*[uv*][ ._*-]*[c*][ ._*-]*k|f\\*+c?k|fck|fuk|phuck|fvck)(?:thivakar|you|u|off|er(?:s)?|face|head|ing|ed|s)?",
+        "mother[ ._-]*f(?:uck|uk|ck)(?:er(?:s)?|ing)?|mfer(?:s)?|stfu|gtfo",
+        "s[uv*][ ._-]*c[ ._-]*k(?:s|er(?:s)?|ing|ed)?|sh[i1!*][t7](?:ty|s|head|face|bag|hole)?|bull[ ._-]*sh[i1!*][t7]|horseshit|dipshit|jackshit",
+        "b[i1!*]tch(?:es|ing|y)?|biatch|a[s5]{2}(?:hole(?:s)?|hat|wipe|face|head|bag|clown|es)?|badass|dumb[ ._-]*ass|jack[ ._-]*ass|smart[ ._-]*ass",
+        "bastard(?:s)?|d[a@*]mn(?:ed|it)?|god[ ._-]*d[a@*]mn(?:ed|it)?|hell|crap(?:py)?|b[u*]llocks|bugg(?:er|ery)|bloody|wanker(?:s)?|tosser(?:s)?|tw[a@*]t(?:s)?|pr[i1*]ck(?:s)?",
+        "c[uv*]nt(?:s)?|d[i1!*]ck(?:s|head|face|wad|bag)?|d[i1*]ldo(?:s)?|c[o0*]ck(?:s|head|sucker|sucking)?|p[u*]ss(?:y|ies)|p[i1*]ss(?:ed|off|ing)?|t[i1*]t(?:s|ties)|b[o0*][o0*]bs?",
+        "sl[u*]t(?:s|ty)?|wh[o0*]re(?:s)?|skank(?:s)?|jerk(?:s|off)?|scr[e3*]w[ ._-]+(?:you|u)|go[ ._-]+to[ ._-]+hell",
+        "st[u*]pid|dumb|idiot(?:s|ic)?|moron(?:s|ic)?|loser(?:s)?|imbecile(?:s)?|scumbag(?:s)?|douche(?:bag)?(?:s)?|trash[ ._-]*human",
+        "r[e3*]t[a4*]rd(?:s|ed)?|f[a4*]g(?:s|got(?:s)?)?|n[i1*]gg(?:a(?:s)?|er(?:s)?)|k[i1*]ke(?:s)?|ch[i1*]nk(?:s)?|sp[i1*]c(?:s|k(?:s)?)?|tr[a4*]nn(?:y|ies)|dyk[e3*](?:s)?",
+        "k[i1*]ll[ ._-]+(?:yourself|urself|you|u)|kys|porn(?:o|hub)?|hentai|blow[ ._-]*job(?:s)?|hand[ ._-]*job(?:s)?|c[u*]m(?:shot|dump|slut)?|anal|orgasm(?:s)?",
+    ];
+    const inappropriateName = new RegExp(`(?<![\\p{L}\\p{N}])(?:${inappropriateTerms.join('|')})(?![\\p{L}\\p{N}])`, 'u');
+    const isInappropriate=name=>inappropriateName.test(name.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase());
+    function handleError(name){
+        if(isInappropriate(name))return 'Please choose a player name without inappropriate language.';
+        if(!/^[\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,17}$/u.test(name)){
+            return 'Use up to 18 letters, numbers, spaces, dots, underscores, or hyphens. Start with a letter, number, or underscore.';
+        }
+        return '';
+    }
+    const validHandle=name=>!handleError(name);
+    const displayHandle=name=>isInappropriate(name)?'Name hidden':name;
     function apiUrl(){
         const base=['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'http://localhost:8000':'https://pocket-sage-backend.onrender.com';
         return base+'/api/spellbound-chase/leaderboard';
@@ -102,5 +125,5 @@ const chaseGlobalLeaderboard=(()=>{
         return {rows:mode==='connecting'?[]:localRows,scope:mode==='connecting'?'GLOBAL COMPETITION':'LOCAL FALLBACK',description:mode==='connecting'?'Connecting to the global leaderboard…':`Global leaderboard unavailable. Showing browser scores${hasPending?' · Sync pending':''}.`};
     }
     function best(){return personal&&personalHandle.toLowerCase()===currentHandle().toLowerCase()?Number(personal.score)||0:0}
-    return {uuid,activate,scheduleRefresh,refresh,flush,queue,presentation,best,guestName,begin,validHandle};
+    return {uuid,activate,scheduleRefresh,refresh,flush,queue,presentation,best,guestName,begin,validHandle,handleError,displayHandle};
 })();

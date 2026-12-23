@@ -476,24 +476,11 @@ body.dark-mode .rag-header {
     opacity: 0.7;
 }
 
-.rag-status-dot.is-ready {
-    opacity: 1;
-    background: var(--sage-accent);
-    box-shadow: 0 0 8px rgba(var(--sage-accent-rgb), 0.72);
-}
+.rag-status-dot:is(.is-ready, .is-error) { opacity: 1; }
 
-.rag-status-dot.is-warming,
-.rag-status-dot.is-busy {
-    background: var(--sage-amber);
-    box-shadow: 0 0 8px rgba(255, 179, 0, 0.65);
+.rag-status-dot:is(.is-warming, .is-busy) {
     animation: sagePulse 0.9s ease-in-out infinite;
 }
-
-.rag-status-dot.is-celebrate {
-    background: var(--sage-emerald);
-    box-shadow: 0 0 8px rgba(0, 230, 118, 0.7);
-}
-.rag-status-dot.is-error { background: #a52929; opacity: 1; }
 
 :where(.rag-header-btn, .rag-chip, .rag-send, .sage-audience-btn, .sage-404-btn, .sage-mini-tool, .sage-accent-dot, .sage-arena-start-btn, .sage-arena-secondary-btn, .sage-companion button):focus-visible {
     outline: 2px solid currentColor;
@@ -579,6 +566,14 @@ body.dark-mode .rag-header-btn:hover {
     white-space: pre-wrap;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .rag-reply-chunk { animation: rag-reply-reveal .2s ease-out backwards; }
+}
+@keyframes rag-reply-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 .rag-message.ai {
     background: #ffffff;
     border: 1px solid #000000;
@@ -612,17 +607,10 @@ body.dark-mode .rag-message.user {
     opacity: 0.9;
 }
 
-.rag-sources {
-    margin-top: 0.45rem;
-    padding-top: 0.35rem;
-    border-top: 1px dashed rgba(0, 0, 0, 0.22);
-    font-family: 'Space Mono', monospace;
-    font-size: 0.68rem;
-    color: var(--text-dim, #666666);
-}
-
-body.dark-mode .rag-sources {
-    border-top-color: rgba(255, 255, 255, 0.25);
+.rag-coldstart-note {
+    margin-inline-start: 8px;
+    font-size: .75rem;
+    color: var(--text-dim, #666);
 }
 
 .rag-retry-row {
@@ -1103,8 +1091,8 @@ body.dark-mode .rag-header-btn.sage-sound-btn.is-enabled {
 
 /* The shared character parks in the page and leaves this dock when traveling. */
 .sage-lounge {
-    --lounge-ink: var(--text-main, #151515);
-    --lounge-surface: var(--bg, #fff);
+    --lounge-ink: #000;
+    --lounge-surface: #fff;
     --lounge-muted: color-mix(in srgb, var(--lounge-ink) 73%, transparent);
     --lounge-edge: color-mix(in srgb, var(--lounge-ink) 19%, transparent);
     width: 100%;
@@ -1117,7 +1105,10 @@ body.dark-mode .rag-header-btn.sage-sound-btn.is-enabled {
     background: color-mix(in srgb, var(--lounge-ink) 2%, var(--lounge-surface));
     color: var(--lounge-ink);
 }
-body.dark-mode .sage-lounge { --lounge-surface: #080808; }
+body.dark-mode .sage-lounge {
+    --lounge-ink: #fff;
+    --lounge-surface: #000;
+}
 /* The conversation fills the window and Sage has a seat at its lower edge. */
 .sage-chat-tools {
     display: flex;
@@ -1173,31 +1164,45 @@ body.dark-mode .sage-lounge { --lounge-surface: #080808; }
 }
 .sage-lounge-heading {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    width: 100%;
+    gap: .65rem;
+    padding: .1rem .05rem .85rem;
+    border-bottom: 1px solid var(--lounge-edge);
 }
+.sage-lounge-identity { min-width: 0; }
+.sage-lounge-status {
+    display: flex;
+    gap: .4rem;
+    align-items: baseline;
+    margin-top: .45rem;
+    color: var(--lounge-muted);
+    font-size: .78rem;
+    line-height: 1.3;
+}
+.sage-lounge-status .rag-status-dot { flex: 0 0 auto; }
 .sage-lounge-name {
     color: var(--lounge-ink);
     margin: 0;
-    font: 740 clamp(1.25rem, 2.5vw, 1.7rem)/1.05 Outfit, system-ui, sans-serif;
+    font: 720 clamp(1.05rem, 2.5vw, 1.38rem)/1.08 Outfit, system-ui, sans-serif;
     letter-spacing: -.04em;
 }
 .sage-lounge-options { position: relative; }
 .sage-lounge-options summary {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 32px;
-    border: 1px solid transparent;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--lounge-edge);
     border-radius: 999px;
-    font: 700 1rem/1 'Space Mono', monospace;
+    font: 600 .73rem/1 Outfit, system-ui, sans-serif;
+    letter-spacing: .08em;
     cursor: pointer;
     list-style: none;
 }
 .sage-lounge-options summary::-webkit-details-marker { display: none; }
 .sage-lounge-options summary:hover,
-.sage-lounge-options[open] summary { border-color: var(--lounge-edge); }
+.sage-lounge-options[open] summary { background: color-mix(in srgb, var(--lounge-ink) 8%, transparent); }
 .sage-lounge-menu {
     position: absolute;
     z-index: 2;
@@ -1230,13 +1235,16 @@ body.dark-mode .sage-lounge { --lounge-surface: #080808; }
 .sage-lounge-tour {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: .3rem .65rem;
+    border: 1px solid var(--lounge-edge);
+    border-radius: 999px;
+    background: var(--lounge-surface);
     color: var(--lounge-ink);
-    font: 650 .9rem Outfit, system-ui, sans-serif;
+    font: 650 .8rem Outfit, system-ui, sans-serif;
+    white-space: nowrap;
     cursor: pointer;
 }
 .sage-lounge-tour:hover .sage-lounge-tour-label { text-decoration: underline; text-underline-offset: 4px; }
@@ -1365,7 +1373,7 @@ body.dark-mode .sage-tour-hud {
     line-height: 1.38;
 }
 
-.sage-tour-actions {
+.sage-hunt-actions {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -1387,9 +1395,6 @@ body.dark-mode .sage-tour-highlight {
         bottom: 8.8rem;
         flex-direction: column;
         align-items: stretch;
-    }
-    .sage-tour-actions {
-        justify-content: flex-end;
     }
 }
 

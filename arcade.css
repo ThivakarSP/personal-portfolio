@@ -50,3 +50,40 @@ button{touch-action:manipulation}
     .arcade-arena-cursor::before { transition: none; }
 }
 @media (forced-colors: active) { .arcade-arena-cursor { display: none; } }
+
+/* Keep the briefing and display name together in the arena. */
+.embedded-chase .arena { min-height: 360px; }
+.embedded-chase #canvas { position: absolute; inset: 0; object-fit: contain; }
+.embedded-chase #overlay { overflow: auto; }
+#overlay > div { width: min(100%, 470px); }
+#round-form { margin: 0; }
+.round-setup {
+    width: min(100%, 29ch);
+    margin: 0 auto .8rem;
+    text-align: left;
+}
+.round-setup:not([hidden]):has(.round-rules:not([hidden])) { width: min(100%, 31rem); }
+.round-rules {
+    display: grid;
+    gap: .25rem;
+    margin: 0 0 .85rem;
+    padding-left: 1.1rem;
+    color: var(--ink);
+}
+.round-rules[hidden] { display: none; }
+.round-rules li {
+    display: list-item;
+    padding: 0;
+    border: 0;
+    font-size: .84rem;
+    line-height: 1.4;
+}
+.round-setup label { display: block; font-size: .87rem; font-weight: 650; }
+.round-setup input { margin-top: .24rem; }
+.round-setup small:not([hidden]) { display: block; margin-top: .25rem; color: var(--muted); }
+.round-setup #handle-issue:not([hidden]) { color: var(--ink); }
+@media (max-width: 480px) {
+    .embedded-chase .arena { min-height: 390px; }
+    .round-rules { margin-bottom: .6rem; }
+}
+.embedded-chase .game-head { margin-bottom: .75rem; }

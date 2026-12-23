@@ -12,6 +12,7 @@
 
     let context = null, master = null, noiseBuffer = null;
     let unlocked = false;
+    let flightSpeed = null, flightWind = null;
     const lastPlayed = new Map();
     const cooldowns = { hover: 260, tap: 75, collect: 75, impact: 110, damage: 250, launch: 500, dock: 400 };
 
@@ -32,10 +33,12 @@
             }
             if (context.state === 'running') {
                 unlocked = true;
+                syncFlightWind();
                 return Promise.resolve(true);
             }
             return context.resume().then(() => {
                 unlocked = context.state === 'running';
+                syncFlightWind();
                 return unlocked;
             }).catch(() => false);
         } catch (_) { return Promise.resolve(false); }
@@ -60,14 +63,18 @@
         osc.onended = () => { osc.disconnect(); gain.disconnect(); };
     }
 
-    function noise(at, duration, volume, from, to, q = .8) {
+    function getNoiseBuffer() {
         if (!noiseBuffer) {
             noiseBuffer = context.createBuffer(1, Math.floor(context.sampleRate * .8), context.sampleRate);
             const samples = noiseBuffer.getChannelData(0);
             for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
         }
+        return noiseBuffer;
+    }
+
+    function noise(at, duration, volume, from, to, q = .8) {
         const source = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
-        source.buffer = noiseBuffer;
+        source.buffer = getNoiseBuffer();
         filter.type = 'bandpass';
         filter.Q.value = q;
         filter.frequency.setValueAtTime(from, at);
@@ -77,6 +84,43 @@
         source.start(at);
         source.stop(at + duration);
         source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+    }
+
+    function syncFlightWind() {
+        if (!enabled || !unlocked || context?.state !== 'running' || document.hidden || flightSpeed === null) {
+            if (!flightWind) return;
+            const { source, gain } = flightWind;
+            flightWind = null;
+            const now = context.currentTime;
+            gain.gain.setTargetAtTime(0, now, .04);
+            source.stop(now + .22);
+            return;
+        }
+
+        const now = context.currentTime;
+        if (!flightWind) {
+            const source = context.createBufferSource();
+            const filter = context.createBiquadFilter();
+            const gain = context.createGain();
+            source.buffer = getNoiseBuffer();
+            source.loop = true;
+            filter.type = 'bandpass';
+            filter.Q.value = .55;
+            gain.gain.value = 0;
+            source.connect(filter).connect(gain).connect(master);
+            source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+            source.start();
+            flightWind = { source, filter, gain, speed: -1 };
+        }
+        if (Math.abs(flightSpeed - flightWind.speed) < .035) return;
+        flightWind.speed = flightSpeed;
+        flightWind.gain.gain.setTargetAtTime(.018 + flightSpeed * .075, now, .12);
+        flightWind.filter.frequency.setTargetAtTime(530 + flightSpeed * 820, now, .12);
+    }
+
+    function setFlightWind(speed) {
+        flightSpeed = Number.isFinite(speed) ? Math.max(0, Math.min(1, speed)) : null;
+        try { syncFlightWind(); } catch (_) { /* Audio is optional. */ }
     }
 
     function notes(at, values, interval = .07, duration = .18, volume = .10, type = 'sine') {
@@ -90,6 +134,12 @@
             case 'tap': tone(t, 550, .07, .073, 'triangle', 340); break;
             case 'navigate': notes(t, [392, 587], .045, .15, .075); break;
             case 'theme': notes(t, [330, 495, 660], .05, .16, .075); break;
+            case 'slide': tone(t, 460, .09, .06, 'sine', 640); break;
+            case 'preview-open': noise(t, .15, .045, 800, 1800); tone(t + .035, 560, .13, .07); break;
+            case 'preview-close': noise(t, .13, .04, 1400, 480); break;
+            case 'draft': notes(t, [440, 554.37, 739.99], .05, .17, .08); break;
+            case 'form-error': tone(t, 340, .15, .07, 'triangle', 220); break;
+            case 'land': noise(t, .18, .075, 1100, 280); tone(t + .06, 186, .14, .085, 'sine', 103); break;
             case 'welcome':
                 noise(t, .40, .075, 420, 2400);
                 notes(t + .05, [392, 523.25, 659.25, 783.99], .085, .28, .10);
@@ -169,6 +219,7 @@
             catch { try { sessionStorage.setItem(preferenceKey, preference); } catch {} }
         }
         if (master && context) master.gain.setTargetAtTime(enabled ? .34 : 0, context.currentTime, .015);
+        syncFlightWind();
         renderControls();
         window.dispatchEvent(new CustomEvent('sage:soundchange', { detail: enabled }));
     }
@@ -183,10 +234,10 @@
     document.addEventListener('pointerdown', activate, { capture: true, passive: true });
     document.addEventListener('keydown', activate, { capture: true, passive: true });
     document.addEventListener('click', event => {
-        const target = event.target?.closest?.('button, a[href], [role="button"]');
+        const target = event.target?.closest?.('button, a[href], summary, [role="button"]');
         if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
         if (target.hasAttribute('data-sage-sound-toggle')) { toggle(); return; }
-        if (target.matches('.sage-enter,.sage-wave-action,.sage-invitation-actions button,.sage-invite-tour,.sage-rest-btn,#sage-recall-pill,.rag-send,.sage-drawer-close,#sage-launcher,#start,#restart,#pause,a[download],a[href*="SDE_Resume"]')) return;
+        if (target.matches('.sage-enter,.sage-wave-action,.sage-invitation-actions button,.sage-invite-tour,.sage-rest-btn,#sage-recall-pill,.rag-send,.sage-drawer-close,#sage-launcher,.sage-lounge-tour,.indicator-pill,.lightbox-close-btn,[onclick^="openCertLightbox"],.btn-submit,#start,#restart,#pause,a[download],a[href*="SDE_Resume"]')) return;
         if (target.id === 'theme-toggle') play('theme');
         else if (target.matches('a[href]')) play('navigate');
         else play('tap');
@@ -200,7 +251,8 @@
         if (event.key === preferenceKey) applyEnabled(event.newValue !== '0', false);
     });
 
-    window.SageAudio = { play, toggle, unlock, renderControls, isEnabled: () => enabled };
+    document.addEventListener('visibilitychange', syncFlightWind);
+    window.SageAudio = { play, toggle, unlock, renderControls, setFlightWind, isEnabled: () => enabled };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderControls, { once: true });
     else renderControls();
 })();

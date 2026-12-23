@@ -10,7 +10,8 @@
  */
 import PixelSage from './pixel-sage.js?v=plain-chat';
 import { getSageChatPose } from './sage-chat-poses.js?v=20';
-import './sage-audio.js?v=guide4';
+import { mountSagePerch } from './sage-perch.js?v=broom-flight';
+import './sage-audio.js?v=flight-cues';
 
 (function initPocketSageModule() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -167,10 +168,9 @@ import './sage-audio.js?v=guide4';
         }
     }
 
-    function appendHistoryItem(role, text, sources) {
+    function appendHistoryItem(role, text) {
         const items = loadHistory();
         const entry = { role, text };
-        if (Array.isArray(sources) && sources.length > 0) entry.sources = sources;
         items.push(entry);
         saveHistory(items);
     }
@@ -395,13 +395,9 @@ import './sage-audio.js?v=guide4';
             tourHud.setAttribute('role', 'region');
             tourHud.setAttribute('aria-label', 'Guided portfolio tour');
             tourHud.innerHTML = `
-                <div class="sage-tour-copy">
+                <div class="sage-tour-copy" aria-live="polite" aria-atomic="true">
                     <span class="sage-tour-step"></span>
                     <span class="sage-tour-pitch"></span>
-                </div>
-                <div class="sage-tour-actions">
-                    <button type="button" class="rag-header-btn sage-tour-next">Next &rarr;</button>
-                    <button type="button" class="rag-header-btn sage-tour-stop">Stop</button>
                 </div>
             `;
             document.body.appendChild(tourHud);
@@ -420,7 +416,7 @@ import './sage-audio.js?v=guide4';
                     <span>AVG <strong data-hunt-avg>0ms</strong></span>
                     <span>TIME <strong class="sage-hunt-stat-accent" data-hunt-time>15.0s</strong></span>
                 </div>
-                <div class="sage-tour-actions">
+                <div class="sage-hunt-actions">
                     <button type="button" class="rag-header-btn sage-hunt-pause">Pause</button>
                     <button type="button" class="rag-header-btn sage-hunt-exit">Exit</button>
                 </div>
@@ -507,10 +503,12 @@ import './sage-audio.js?v=guide4';
 
     // ── 3D Character Adapter ──────────────────────────────────────────────
     let sageInstance = null;
+    let loungePerch = null;
 
     function drivePose(pose) {
-        if (!sageInstance) return;
         const p = isReducedMotion() && pose === 'following' ? 'idle' : pose;
+        if (lounge && lounge.dataset.sageChatPose !== p) lounge.dataset.sageChatPose = p;
+        if (!sageInstance) return;
         if (typeof sageInstance.setPose === 'function') sageInstance.setPose(p);
         else if (typeof sageInstance.setState === 'function') sageInstance.setState(p);
     }
@@ -671,6 +669,7 @@ import './sage-audio.js?v=guide4';
     function updateArcadeHandoff() {
         if (arcadePointer || arcadeInside || arcadeArrival || arcadeReaction) hideBubble();
         follower.classList.toggle('in-arcade-round', Boolean(arcadeInside && arcadeVisible && flying));
+        if (arcadeInside || arcadeArrival) audio?.setFlightWind(null);
         ensureStageLoop();
     }
 
@@ -737,6 +736,7 @@ import './sage-audio.js?v=guide4';
 
     function setFlight(active, silent = false) {
         if (!active) {
+            if (flying) audio?.setFlightWind(null);
             stopArcadeReaction();
             finishArcadeArrival(false);
             arcadeInside = false;
@@ -753,8 +753,10 @@ import './sage-audio.js?v=guide4';
         const wasFlying = flying;
         if (active) cancelLoungeLanding();
         const dockFlight = sprite.querySelector('.sage-chat-figure')?.dataset.dockFlight;
-        if (active && takeoffTimer === null && homeDock && follower.parentNode === homeDock && dockFlight !== 'air') {
+        if (active && takeoffTimer === null && homeDock && follower.parentNode === homeDock && (loungePerch || dockFlight !== 'air')) {
             launchFromLounge();
+        } else if (active && loungePerch) {
+            loungePerch.setMounted(true);
         }
         flying = active;
         updateArcadeHandoff();
@@ -1116,6 +1118,11 @@ import './sage-audio.js?v=guide4';
             if (takeoffTimer !== null && homeDock) {
                 const dock = getDockPoseTarget(homeDock);
                 const elapsed = performance.now() - takeoffStarted;
+                if (loungePerch) {
+                    const reach = easeBetween(elapsed, 0, 320);
+                    const lift = easeBetween(elapsed, 300, 780);
+                    return { ...dock, x: dock.x - 4 * reach - 20 * lift, y: dock.y - 32 * lift };
+                }
                 const grip = easeBetween(elapsed, 165, 510);
                 const lift = easeBetween(elapsed, 695, 1060);
                 return { ...dock, x: dock.x + grip * 5 + lift * 19, y: dock.y + grip * 3 - lift * 31 };
@@ -1152,8 +1159,9 @@ import './sage-audio.js?v=guide4';
         if (tourActive) return getTourTarget();
         if (homeDock && follower.classList.contains('is-landing')) {
             const dock = getDockPoseTarget(homeDock);
-            const descent = landingStarted === null ? 0 : easeBetween(performance.now() - landingStarted, 0, 330);
-            return { ...dock, x: dock.x + 12 * (1 - descent), y: dock.y - 29 * (1 - descent) };
+            const descent = landingStarted === null ? 0 : easeBetween(performance.now() - landingStarted, 0, loungePerch ? 480 : 330);
+            const offsetX = loungePerch ? -20 : 12;
+            return { ...dock, x: dock.x + offsetX * (1 - descent), y: dock.y - 29 * (1 - descent) };
         }
         return getDockPoseTarget(getActiveDockElement());
     }
@@ -1164,6 +1172,9 @@ import './sage-audio.js?v=guide4';
     }
 
     function applyStageTransform(x, y, scale) {
+        if (flying && takeoffTimer === null && !arcadeInside && !arcadeArrival) {
+            audio?.setFlightWind(Math.hypot(velX, velY) / 950);
+        }
         if (flying) {
             // Separate thresholds keep small cursor adjustments from flickering between poses.
             const speed = Math.hypot(velX, velY);
@@ -1179,16 +1190,18 @@ import './sage-audio.js?v=guide4';
         if (follower.classList.contains('at-lounge') && follower.parentNode !== homeDock) {
             const dock = getDockPoseTarget(homeDock);
             const landing = follower.classList.contains('is-landing');
+            const landingOffsetX = loungePerch ? -20 : 12;
             if (landing && landingStarted === null &&
-                Math.hypot(x - dock.x - 12, y - dock.y + 29) < 3) {
+                Math.hypot(x - dock.x - landingOffsetX, y - dock.y + 29) < 3) {
                 landingStarted = performance.now();
             }
-            const reachedFloor = !landing || (landingStarted !== null && performance.now() - landingStarted >= 330);
+            const reachedFloor = !landing || (landingStarted !== null && performance.now() - landingStarted >= (loungePerch ? 480 : 330));
             if (reachedFloor && Math.hypot(x - dock.x, y - dock.y) < 1 && Math.abs(scale - dock.scale) < .005) {
                 homeDock.appendChild(follower);
                 follower.classList.remove('is-landing');
                 landingStarted = null;
-                if (landing && !isReducedMotion()) settleAtLounge();
+                if (landing) playTone('land');
+                if (loungePerch?.isMounted() || (landing && !isReducedMotion())) settleAtLounge();
                 syncPortraitDock();
             }
         }
@@ -1421,7 +1434,7 @@ import './sage-audio.js?v=guide4';
         syncPortraitDock();
         if (loungeTourLabel) {
             const traveling = hovering || (companionChoice && !isRested && supportsDesktopHints());
-            loungeTourLabel.textContent = traveling ? 'Return to lounge' : supportsDesktopHints() ? 'Fly alongside' : 'Lift off';
+            loungeTourLabel.textContent = traveling ? 'Touch down' : 'Let’s fly';
         }
 
         getChatPanels().forEach((panel) => {
@@ -1877,50 +1890,6 @@ import './sage-audio.js?v=guide4';
         chatRateNoticeTimer = setTimeout(clearChatRateNotice, wait);
     }
 
-    function formatSourceTopic(raw) {
-        if (typeof raw !== 'string') return '';
-        const trimmed = raw.trim();
-        if (!trimmed) return '';
-
-        const secMatch = trimmed.match(/\(section:\s*([^)]+)\)/i);
-        let label = secMatch ? secMatch[1].trim() : trimmed;
-        if (!secMatch) {
-            label = label.split(/[\\/]/).pop() || label;
-            label = label.replace(/\.(md|pdf|txt|docx?)$/i, '');
-            if (/^sde[_-]?resume$/i.test(label)) return 'Resume';
-            if (/^portfolio[_-]?profile$/i.test(label)) return 'Profile';
-        }
-
-        const cleaned = label.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-        if (!cleaned) return '';
-        return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-
-    function formatSourcesLabel(sources) {
-        if (!Array.isArray(sources) || sources.length === 0) return '';
-        const seen = new Set();
-        const topics = [];
-        for (const src of sources) {
-            const topic = formatSourceTopic(src);
-            if (!topic) continue;
-            const key = topic.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            topics.push(topic);
-            if (topics.length >= 3) break;
-        }
-        return topics.length ? 'From: ' + topics.join(' · ') : '';
-    }
-
-    function appendSourcesFooter(bubbleEl, sources) {
-        const label = formatSourcesLabel(sources);
-        if (!label) return;
-        const srcEl = document.createElement('div');
-        srcEl.className = 'rag-sources';
-        srcEl.textContent = label;
-        bubbleEl.appendChild(srcEl);
-    }
-
     function createMessageBubble(role, text, options = {}) {
         const wrap = document.createElement('div');
         wrap.className = role === 'user' ? 'rag-message-wrap user' : 'rag-message-wrap';
@@ -1928,9 +1897,21 @@ import './sage-audio.js?v=guide4';
         const bubbleEl = document.createElement('div');
         bubbleEl.className = role === 'user' ? 'rag-message user' : 'rag-message ai';
         if (options.isStatus) bubbleEl.classList.add('is-status');
-        if (text) bubbleEl.textContent = text;
+        if (text && options.reveal && !isReducedMotion()) {
+            const words = text.match(/\S+\s*|\s+/g) ?? [];
+            // Lay out the complete reply once, then stagger short groups without shifting the chat.
+            const groupSize = Math.max(1, Math.ceil(words.length / 24));
+            for (let start = 0; start < words.length; start += groupSize) {
+                const chunk = document.createElement('span');
+                chunk.className = 'rag-reply-chunk';
+                chunk.style.animationDelay = `${start / groupSize * 45}ms`;
+                chunk.textContent = words.slice(start, start + groupSize).join('');
+                bubbleEl.appendChild(chunk);
+            }
+        } else if (text) {
+            bubbleEl.textContent = text;
+        }
 
-        appendSourcesFooter(bubbleEl, options.sources);
         if (typeof options.onRetry === 'function') {
             const retryRow = document.createElement('div');
             retryRow.className = 'rag-retry-row';
@@ -1967,8 +1948,8 @@ import './sage-audio.js?v=guide4';
             hasPointerMoved = true;
             if (isRested) recallSage();
         }
+        if (!join && takeoffTimer !== null) playTone('dock');
         reconcileState('companion-choice');
-        if (!join) playTone('dock');
     }
 
     function stopLoungeFlight() {
@@ -1979,6 +1960,23 @@ import './sage-audio.js?v=guide4';
     }
 
     function launchFromLounge() {
+        if (loungePerch) {
+            loungePerch.setMounted(true);
+            if (isReducedMotion()) return;
+            follower.dataset.takeoff = '';
+            takeoffStarted = performance.now();
+            takeoffTimer = setTimeout(() => {
+                takeoffTimer = null;
+                delete follower.dataset.takeoff;
+                follower.classList.add('flying');
+                syncPortraitDock();
+                playTone('launch');
+                if (tourActive && !tourHud.classList.contains('is-active')) showTourStop(0);
+                ensureStageLoop();
+            }, 780);
+            ensureStageLoop();
+            return;
+        }
         follower.dataset.takeoff = '';
         takeoffStarted = performance.now();
         const pose = sprite.querySelector('.sage-chat-figure')?.dataset.dockFlight;
@@ -2007,6 +2005,15 @@ import './sage-audio.js?v=guide4';
     }
 
     function settleAtLounge() {
+        if (loungePerch) {
+            loungePerch.setMounted(false);
+            if (isReducedMotion()) return;
+            landingTimer = setTimeout(() => {
+                landingTimer = null;
+                syncPortraitDock();
+            }, 660);
+            return;
+        }
         follower.dataset.launch = 'mount';
         landingTimer = setTimeout(() => {
             follower.dataset.launch = 'lift';
@@ -2036,7 +2043,7 @@ import './sage-audio.js?v=guide4';
 
             if (history.length === 0) {
                 if (hasLounge) {
-                    const greeting = 'Hi, I’m Sage. Ask me about Thivakar’s projects, skills, or experience.';
+                    const greeting = 'Ask me about a project, skill, or role in Thivakar’s portfolio.';
                     container.appendChild(createMessageBubble('ai', greeting).wrap);
                 } else DEFAULT_GREETINGS.forEach((msg) => {
                     const { wrap } = createMessageBubble('ai', msg);
@@ -2045,9 +2052,7 @@ import './sage-audio.js?v=guide4';
             } else {
                 history.forEach((item) => {
                     if (item.caseFile === true && item.text === "Here’s the notification fanout case file.") return;
-                    const { wrap } = createMessageBubble(item.role, item.text, {
-                        sources: item.sources
-                    });
+                    const { wrap } = createMessageBubble(item.role, item.text);
                     container.appendChild(wrap);
                 });
             }
@@ -2183,14 +2188,11 @@ import './sage-audio.js?v=guide4';
 
         const stepEl = tourHud.querySelector('.sage-tour-step');
         const pitchEl = tourHud.querySelector('.sage-tour-pitch');
-        const nextBtn = tourHud.querySelector('.sage-tour-next');
         if (stepEl) stepEl.textContent = stop.label;
         if (pitchEl) pitchEl.textContent = stop.pitch;
-        if (nextBtn) nextBtn.textContent = idx === TOUR_STOPS.length - 1 ? 'Finish' : 'Next →';
 
         tourHud.classList.add('is-active');
         syncChoreographyPose();
-        if (idx === 0) nextBtn?.focus({ preventScroll: true });
         ensureStageLoop();
 
         tourTimer = setTimeout(() => showTourStop(idx + 1), TOUR_STEP_MS);
@@ -2254,8 +2256,9 @@ import './sage-audio.js?v=guide4';
 
         appendToAllPanels('user', trimmed);
         appendHistoryItem('user', trimmed);
-        appendToAllPanels('ai', reply);
+        appendToAllPanels('ai', reply, { reveal: true });
         appendHistoryItem('ai', reply);
+        setChatActivity('speaking', 1800);
         driveEmote('confirm', 900);
         playTone('reply');
         if (action) action();
@@ -2353,10 +2356,7 @@ import './sage-audio.js?v=guide4';
                         let notice = wrap.querySelector('.rag-coldstart-note');
                         if (!notice) {
                             notice = document.createElement('span');
-                            notice.className = 'rag-sources rag-coldstart-note';
-                            notice.style.marginTop = '0';
-                            notice.style.marginLeft = '8px';
-                            notice.style.borderTop = 'none';
+                            notice.className = 'rag-coldstart-note';
                             notice.textContent = "Waking up Sage's server...";
                             wrap.appendChild(notice);
                             scrollMessagesToBottom(container);
@@ -2369,17 +2369,15 @@ import './sage-audio.js?v=guide4';
             thinkingWraps.forEach(({ wrap }) => wrap.remove());
 
             const answer = (data && data.answer) ? String(data.answer) : 'No response received.';
-            const sources = data && Array.isArray(data.sources) ? data.sources : [];
-            appendHistoryItem('ai', answer, sources);
+            appendHistoryItem('ai', answer);
 
             lastHealthReadyAt = Date.now();
             updateStatusUI('ready', "Your guide to Thivakar's work");
-            setChatActivity('speaking');
+            setChatActivity('speaking', 2200);
 
-            appendToAllPanels('ai', answer, { sources });
+            appendToAllPanels('ai', answer, { reveal: true });
             driveEmote('confirm', 900);
             playTone('reply');
-            setChatActivity('listening', 2200);
         } catch (err) {
             if (request.signal.aborted) return;
             console.warn('Pocket Sage backend error:', err);
@@ -2387,6 +2385,7 @@ import './sage-audio.js?v=guide4';
 
             setChatActivity('error', 2800);
             driveEmote('error', 1100);
+            playTone('form-error');
             const busy = err?.status === 429;
             updateStatusUI('error', busy ? 'Sage is temporarily busy' : 'Server offline — retry below');
 
@@ -2564,9 +2563,9 @@ import './sage-audio.js?v=guide4';
         frame.scrollIntoView({ behavior: isReducedMotion() ? "auto" : "smooth", block: "start" });
         if (showRanks) {
             const focusRanks = () => {
-                const handle = frame.contentDocument?.getElementById('handle');
-                handle?.focus({ preventScroll: true });
-                return Boolean(handle);
+                const ranks = frame.contentDocument?.getElementById('leaderboard-title');
+                ranks?.focus();
+                return Boolean(ranks);
             };
             if (!focusRanks()) frame.addEventListener('load', focusRanks, { once: true });
         }
@@ -2576,7 +2575,7 @@ import './sage-audio.js?v=guide4';
     function openHuntBriefing() {
         if (openEmbeddedChase()) return;
         if (!hasHuntArena) {
-            window.location.href = '/arcade.html#play';
+            window.location.href = '/#chromatic-hunt';
             return;
         }
         if (welcomeActive) dismissWelcomeStage(false);
@@ -2946,7 +2945,7 @@ import './sage-audio.js?v=guide4';
     async function openLeaderboard(roundResult) {
         if (!roundResult && openEmbeddedChase(true)) return;
         if (!hasHuntArena) {
-            window.location.href = '/arcade.html#leaderboard';
+            window.location.href = '/#chromatic-hunt';
             return;
         }
         closeHuntBriefing();
@@ -3094,12 +3093,18 @@ import './sage-audio.js?v=guide4';
                     if (companionChoice) setCompanion(false);
                 }
                 warmUpHealth();
+                if (hasLounge && !isSending && !chatActivityPose) setChatActivity('listening', 1200);
             });
             input.addEventListener('input', () => {
                 recordActivity(true);
                 if (!isSending && input.value.trim().length > 0) {
-                    setChatActivity('listening', 1400);
+                    setChatActivity('listening', 2200);
+                } else if (!isSending && chatActivityPose === 'listening') {
+                    setChatActivity(null);
                 }
+            });
+            input.addEventListener('blur', () => {
+                if (!isSending && chatActivityPose === 'listening') setChatActivity(null);
             });
             if (!form) input.addEventListener('keydown', handleRagInput);
         }
@@ -3194,11 +3199,6 @@ import './sage-audio.js?v=guide4';
         e.preventDefault();
         toggleDrawer();
     });
-
-    const tourNextBtn = tourHud.querySelector('.sage-tour-next');
-    const tourStopBtn = tourHud.querySelector('.sage-tour-stop');
-    if (tourNextBtn) tourNextBtn.addEventListener('click', () => showTourStop(tourIndex + 1));
-    if (tourStopBtn) tourStopBtn.addEventListener('click', () => stopTour(false));
 
     const huntPauseBtn = huntHud.querySelector('.sage-hunt-pause');
     const huntExitBtn = huntHud.querySelector('.sage-hunt-exit');
@@ -3590,6 +3590,7 @@ import './sage-audio.js?v=guide4';
                 dockPose: hasLounge ? getSageChatPose() : null,
                 respectReducedMotion: true
             });
+            if (hasLounge) loungePerch = mountSagePerch(sprite, lounge);
         }
 
         lounge?.addEventListener('animationend', () => ensureStageLoop());

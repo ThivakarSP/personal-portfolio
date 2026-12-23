@@ -4,16 +4,8 @@ const canvas = $('canvas'), ctx = canvas.getContext('2d');
 const W = 900, H = 500, rand = (a,b) => a+Math.random()*(b-a), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const playGameSound=(kind,detail)=>window.SageAudio?.play(kind,detail);
-const games = [
- spellboundChase,
- {id:'flight',title:'Broom Odyssey',genre:'Flying',path:'M3 18 21 6M3 18l6-1-3-3-3 4M13 11l3 5 1-8',how:'Guide Sage up and down with your cursor. Fly through gaps in the moving gates and collect floating stars.',duration:40},
- {id:'rift',title:'Pixel Rift',genre:'Shooter',path:'M3 3h6v6H3zM15 3h6v6h-6zM6 15h6v6H6zM17 14h4v4h-4z',how:'Click or hold to blast incoming glitches before they reach the core. Protect its five lives and build a hit streak.',duration:35},
- {id:'runes',title:'Runic Sequence',genre:'Memory',path:'M12 2 22 12 12 22 2 12zM8 12h8M12 8v8',how:'Watch the illuminated rune sequence, then click the same runes in order. Each successful sequence gets longer; mistakes cost points.',duration:60},
- {id:'shadow',title:'Shadow Duel',genre:'Strategy',path:'M12 3a9 9 0 1 0 0 18V3zM16 7h4M16 12h5M16 17h4',how:'Lead your delayed shadow into moving traps. Avoid the traps yourself and click to summon a temporary decoy.',duration:35},
- {id:'orbit',title:'Orbital Weaver',genre:'Precision',path:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8M8 12h8',how:'Trace the moving targets along the orbit in order. Faster connections build a multiplier; missing the next target breaks your streak.',duration:35}
-];
-games.push(...advancedGames);
-let game=games[0], phase='ready', score=0, elapsed=0, state={}, last=performance.now(), particles=[], trail=[];
+const game=spellboundChase;
+let  phase='ready', score=0, elapsed=0, state={}, last=performance.now(), particles=[], trail=[];
 let activePointerId=null, keyboardPress=false, renderDirty=true, startVersion=0, chaseAccumulator=0;
 let pointer={x:450,y:250,down:false}, accent='#708d65', red='#b65f5b', ink='#26362a';
 const sprite=new Image();sprite.addEventListener('load',()=>{renderDirty=true});sprite.src='sage-flight.png';
@@ -44,7 +36,11 @@ function savePersonalBest(name,value){
 }
 function restorePlayerName(){const saved=read('sage-arcade-player','');$('handle').value=typeof saved==='string'?saved:'';}
 restorePlayerName();
-$('handle').addEventListener('input',()=>{save('sage-arcade-player',$('handle').value);renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.scheduleRefresh()});
+$('handle').addEventListener('input',()=>{
+    if(chaseGlobalLeaderboard.validHandle(playerName()))save('sage-arcade-player',$('handle').value);
+    renderRanks();
+    if(game.id==='chase')chaseGlobalLeaderboard.scheduleRefresh();
+});
 function renderRanks(){
     const localRows=ranks(),global=game.id==='chase'?chaseGlobalLeaderboard.presentation(localRows):null;
     const rows=global?.rows??localRows;
@@ -52,21 +48,23 @@ function renderRanks(){
     $('leaderboard-description').textContent=global?.description??'Top five scores for this game on this browser.';
     $('leaderboard-hint').textContent=global?'Your personal best is saved for this browser and player name.':'Every round counts. Challenge a friend on this device.';
     const handleIssue=$('handle-issue');
-    handleIssue.hidden=!global||chaseGlobalLeaderboard.validHandle(playerName());
+    const nameError=global?chaseGlobalLeaderboard.handleError(playerName()):'';
+    if(handleIssue.textContent!==nameError)handleIssue.textContent=nameError;
+    handleIssue.hidden=!nameError;
     if(handleIssue.hidden)$('handle').removeAttribute('aria-invalid');
     else $('handle').setAttribute('aria-invalid','true');
     $('ranks').replaceChildren();
     for(let i=0;i<5;i++){
         const row=rows[i],li=document.createElement('li'),name=document.createElement('span'),value=document.createElement('b');
-        name.textContent=`${String(i+1).padStart(2,'0')}   ${row?.name??'—'}`;value.textContent=row?.score??'—';li.append(name,value);$('ranks').append(li);
+        name.textContent=`${String(i+1).padStart(2,'0')}   ${row?chaseGlobalLeaderboard.displayHandle(row.name):'—'}`;value.textContent=row?.score??'—';li.append(name,value);$('ranks').append(li);
     }
     const best=game.id==='chase'?Math.max(chaseGlobalLeaderboard.best(),personalBest()):personalBest();$('best').textContent=best;$('record').textContent=best;
 }
-for(const [i,g] of games.entries()){const card=document.createElement('button');card.className='card';card.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${g.path}"/></svg><strong>${g.title}</strong><small>${g.genre.toUpperCase()} · ${g.duration}S</small>`;card.addEventListener('click',()=>{select(i);if(innerWidth<850)$('play').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});$('games').append(card)}
 function setPhase(next,result=null){
     phase=next;
     canvas.classList.toggle('is-playing',next==='playing');
     canvas.closest('.arena').classList.toggle('is-playing',next==='playing');
+    $('restart').hidden=next==='ready'||next==='starting'||next==='ended';
     refreshArenaCursor();
     if (window.parent !== window && document.documentElement.classList.contains('embedded-chase')) {
         window.parent.postMessage({type:'sage-arcade-phase',phase:next,point:chaseScreenPoint(state.player,true),result},location.origin);
@@ -152,8 +150,25 @@ function enterChase(player,useVisual=Boolean(player)){
         window.parent.postMessage({type:'sage-arcade-enter',id,point:chaseScreenPoint(player,useVisual)},location.origin);
     });
 }
-function select(i){++startVersion;$('start').disabled=false;cancelInput();renderDirty=true;game=games[i];syncChaseTheme();setPhase('ready');score=0;elapsed=0;pointer.down=false;particles=[];trail=[];state={};$('title').textContent=game.title;$('genre').textContent=game.genre.toUpperCase();$('instructions').textContent=game.how;$('score').textContent=0;$('timer').textContent=game.duration;$('extra').innerHTML='STATUS <strong>Ready</strong>';$('pause').disabled=true;$('pause').textContent='Pause';$('feedback').textContent='Ready when you are.';[...$('games').children].forEach((el,n)=>{el.classList.toggle('active',n===i);el.setAttribute('aria-pressed',String(n===i))});renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.activate();else $('handle').placeholder='Guest';overlay('READY TO PLAY',game.title,game.how,'Start round →')}
-function overlay(tag,title,message,button){$('overlay-tag').textContent=tag;$('overlay-title').textContent=title;$('overlay-message').textContent=message;$('start').textContent=button;$('overlay').hidden=false;}
+function prepareRound(){
+    cancelInput();
+    renderDirty=true;
+    setPhase('ready');
+    state={};
+    score=0;
+    elapsed=0;
+    $('score').textContent=0;
+    $('timer').textContent=game.duration;
+    status('LIVES','♥♥♥');
+    $('pause').disabled=true;
+    $('feedback').textContent='';
+    overlay('HOW TO PLAY',game.title,'','Start round →');
+}
+function overlay(tag,title,message,button){
+    $('round-setup').hidden=phase!=='ready'&&phase!=='ended';
+    $('round-rules').hidden=phase!=='ready';
+    $('overlay-message').hidden=!message;
+    $('overlay-tag').textContent=tag;$('overlay-title').textContent=title;$('overlay-message').textContent=message;$('start').textContent=button;$('overlay').hidden=false;}
 function crystal(){return{x:rand(70,830),y:rand(60,440),r:13}}
 function edge(){const side=Math.floor(rand(0,4));return {x:side===0?0:side===1?W:rand(0,W),y:side===2?0:side===3?H:rand(0,H),r:rand(13,20),speed:rand(65,105)}}
 const runePositions=Array.from({length:6},(_,i)=>({x:450+170*Math.cos(i*Math.PI/3-Math.PI/2),y:250+170*Math.sin(i*Math.PI/3-Math.PI/2),r:36}));
@@ -239,7 +254,27 @@ function cancelInput(){
     if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     game.cancel?.();
 }
-$('start').onclick=event=>phase==='paused'?pause():start(event);$('pause').onclick=pause;$('restart').onclick=start;document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='playing')pause()});
+let startClick=null;
+$('start').addEventListener('click',event=>{startClick=event;});
+$('round-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const click=startClick;
+    startClick=null;
+    if(phase==='paused'){void pause();return;}
+    if(phase!=='ready'&&phase!=='ended')return;
+    if(!chaseGlobalLeaderboard.validHandle(playerName())){
+        renderRanks();
+        $('handle').focus();
+        return;
+    }
+    void start(click);
+});
+$('pause').onclick=pause;
+$('restart').onclick=()=>{
+    prepareRound();
+    $('handle').focus({preventScroll:true});
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='playing')pause()});
 function setGamePointer(x,y){
     const point=game.id==='chase'?chasePointerPosition(x,y):{x:clamp(x,0,W),y:clamp(y,0,H)};
     pointer.x=point.x;
@@ -336,7 +371,13 @@ window.addEventListener('storage',event=>{
     if(event.key==='sage-arcade-player'){if(document.activeElement!==$('handle'))restorePlayerName();renderRanks();if(game.id==='chase')chaseGlobalLeaderboard.scheduleRefresh()}
     else if(event.key==='sage-arcade-ranks-'+gameScoreKey()||event.key==='sage-arcade-personal-'+gameScoreKey())renderRanks();
 });
-select(0);requestAnimationFrame(frame);
+syncChaseTheme();
+$('title').textContent=game.title;
+$('genre').textContent=game.genre.toUpperCase();
+$('timer').textContent=game.duration;
+chaseGlobalLeaderboard.activate();
+prepareRound();
+requestAnimationFrame(frame);
 const embeddedChase=document.documentElement.classList.contains('embedded-chase')&&window.parent!==window;
 let arcadeVisible=!embeddedChase,boardVisible=true;
 function syncRankedBoard(){
@@ -355,7 +396,6 @@ if(typeof IntersectionObserver==='function'){
 }
 setInterval(syncRankedBoard,30000);
 
-$('game-search').addEventListener('input',event=>{const query=event.target.value.trim().toLowerCase();[...$('games').children].forEach((card,i)=>{card.hidden=!`${games[i].title} ${games[i].genre}`.toLowerCase().includes(query)});});
 
 
 
