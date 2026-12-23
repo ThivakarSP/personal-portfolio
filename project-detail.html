@@ -694,7 +694,7 @@
                 <h2 class="section-title">Simulated Execution Log</h2>
             </div>
             <p class="case-text">
-                Replay the simulated asynchronous worker-pool event consumption and channel fanout execution log.
+                Replay an example of an accepted event moving through deduplication, Kafka, audience filtering, and the delivery queue in dry-run mode.
             </p>
 
             <div class="terminal-box">
@@ -704,16 +704,16 @@
                         <span class="t-dot"></span>
                         <span class="t-dot"></span>
                     </div>
-                    <span>FANOUT WORKER DAEMON // CLUSTER NODE-03 // GO v1.22</span>
+                    <span>FANOUT PIPELINE // DRY-RUN EXAMPLE</span>
                     <div class="terminal-replay-controls"><span id="terminal-status" role="status">STREAM: READY</span><button type="button" id="terminal-replay">Replay</button></div>
                 </div>
                 <div class="terminal-body" id="terminal-stream">
-                    <p><span class="t-dim">[23:14:02.102]</span> <span class="t-white">INFO</span>  broker/kafka.go:142 &bull; Partition [02] offset 49102 consumed by worker-pool-04</p>
-                    <p><span class="t-dim">[23:14:02.104]</span> <span class="t-white">EXEC</span>  idempotency/redis.go:88 &bull; Checking lock: <span class="t-tag">alert:user_8921:digest_8f3a91</span> &rarr; <span class="t-white">LOCK_ACQUIRED</span></p>
-                    <p><span class="t-dim">[23:14:02.108]</span> <span class="t-white">DISP</span>  channels/push.go:61 &bull; APNS payload dispatched (latency: 3.4ms, status: 200 OK)</p>
-                    <p><span class="t-dim">[23:14:02.112]</span> <span class="t-white">DISP</span>  channels/sms.go:94 &bull; Twilio SMS carrier handshake acknowledged (status: DELIVERED)</p>
-                    <p><span class="t-dim">[23:14:02.118]</span> <span class="t-white">AUDT</span>  db/postgres.go:210 &bull; INSERT INTO alert_audit_log (id, status, p99) VALUES (...) &rarr; <span class="t-white">COMMITTED</span></p>
-                    <p><span class="t-dim">[23:14:02.119]</span> <span class="t-white">INFO</span>  fanout.go:305 &bull; <span class="t-tag">EVENT COMPLETED IN 11.2ms &bull; ZERO PACKET LOSS</span></p>
+                    <p><span class="t-dim">[01]</span> <span class="t-white">INGEST</span> &bull; ORDER_PLACED event received by the REST API</p>
+                    <p><span class="t-dim">[02]</span> <span class="t-white">DEDUP</span> &bull; Redis SETNX accepted a new event key with 24-hour expiry</p>
+                    <p><span class="t-dim">[03]</span> <span class="t-white">KAFKA</span> &bull; Event published to <span class="t-tag">raw-events-ingest</span></p>
+                    <p><span class="t-dim">[04]</span> <span class="t-white">FANOUT</span> &bull; Recipient preferences checked and localized templates rendered</p>
+                    <p><span class="t-dim">[05]</span> <span class="t-white">QUEUE</span> &bull; Supported email, SMS, and push jobs enqueued through Asynq</p>
+                    <p><span class="t-dim">[06]</span> <span class="t-white">DRY RUN</span> &bull; <span class="t-tag">DELIVERY SIMULATION COMPLETE</span></p>
                 </div>
             </div>
         </section>
@@ -796,6 +796,6 @@
         renderTheme(savedTheme === 'dark' || savedTheme === 'dark-mode');
     </script>
     <div id="corner-dock" class="sage-corner-dock" aria-hidden="true"></div>
-    <script type="module" src="/pocket-sage.js?v=resume-download"></script>
+    <script type="module" src="/pocket-sage.js?v=project-reference"></script>
 </body>
 </html>

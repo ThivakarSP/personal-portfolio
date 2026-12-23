@@ -2147,7 +2147,7 @@ import './sage-audio.js?v=flight-cues';
         {
             selector: '#projects .dossier-item',
             label: 'Tour 2/3 · Featured Architecture',
-            pitch: 'Here are two projects I’d start with. His booking middleware handles 8,000 requests a second, and his notification engine uses Go and Kafka.'
+            pitch: 'His FastAPI booking platform supports five reservation strategies, and his Go notification engine queues email, SMS and push jobs through Kafka and Asynq.'
         },
         {
             selector: '#tech',

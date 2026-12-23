@@ -3864,48 +3864,46 @@
                 <div class="dossier-item">
                     <div class="dossier-index">
                         <span>// 01</span>
-                        <div class="live-beacon"><span class="live-beacon-dot"></span> ACTIVE</div>
+                        <div class="live-beacon"><span class="live-beacon-dot"></span> BOOKING</div>
                     </div>
                     <div class="dossier-main">
                         <div class="dossier-category">Distributed Systems &bull; Concurrency</div>
-                        <h3>Configurable Booking Middleware Platform</h3>
-                        <p class="dossier-desc">Engineered a highly adaptable middleware architecture to standardize and
-                            process diverse event booking models. Handles seat-based ticketing, time-slot reservations,
-                            and GA standing events with advanced concurrency control and fraud scoring heuristics.</p>
+                        <h3>Adaptive Booking Middleware Platform</h3>
+                        <p class="dossier-desc">A Python and FastAPI booking platform supporting five configurable
+                            reservation strategies, from assigned seats to rental resources. Redis rate limits, RabbitMQ
+                            overflow queues, fraud screening, and transactional holds support concurrent bookings across
+                            customer and admin React portals.</p>
                         <div class="dossier-tags">
-                            <span class="tag-pill tag-cyan"><i class="devicon-go-original-wordmark"></i> Go Core</span>
-                            <span class="tag-pill tag-amber"><i class="devicon-redis-plain"></i> Redis Locks</span>
+                            <span class="tag-pill tag-cyan"><i class="devicon-python-plain"></i> Python / FastAPI</span>
+                            <span class="tag-pill tag-amber"><i class="devicon-redis-plain"></i> Redis / RabbitMQ</span>
                             <span class="tag-pill tag-emerald"><i class="devicon-postgresql-plain"></i>
-                                PostgreSQL</span>
-                            <span class="tag-pill tag-orange">Anti-Fraud Heuristics</span>
+                                SQLite / PostgreSQL</span>
+                            <span class="tag-pill tag-orange"><i class="devicon-react-original"></i> React</span>
                         </div>
                         <div class="dossier-actions">
-                            <a href="https://github.com/ThivakarSP/booking-middleware-platform" target="_blank" rel="noopener noreferrer"
+                            <a href="https://github.com/ThivakarSP/BookingMiddleware" target="_blank" rel="noopener noreferrer"
                                 class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
-                                Spec ↗</a>
+                                Repository ↗</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
-                            <span>Live Architecture Data-Path</span>
-                            <span class="status">&bull; 0.00% Race Condition</span>
+                            <span>Booking Request Pipeline</span>
+                            <span class="status">&bull; Configurable Domains</span>
                         </div>
                         <div class="pipeline-flow">
-                            <div class="pipe-node">User Request</div>
+                            <div class="pipe-node">FastAPI Gateway</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Distributed Lock</div>
+                            <div class="pipe-node">Rate / Fraud Checks</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Fraud Scorer</div>
+                            <div class="pipe-node">Strategy Engine</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">ACID Commit</div>
+                            <div class="pipe-node">Database / Queue</div>
                         </div>
                         <div class="pipeline-specs">
-                            <div class="spec-item"><span class="spec-label">Latency</span><span class="spec-val">&lt;
-                                    4.2ms</span></div>
-                            <div class="spec-item"><span class="spec-label">Integrity</span><span
-                                    class="spec-val">Strict Lock</span></div>
-                            <div class="spec-item"><span class="spec-label">Throughput</span><span class="spec-val">8k
-                                    req/sec</span></div>
+                            <div class="spec-item"><span class="spec-label">Strategies</span><span class="spec-val">5 Types</span></div>
+                            <div class="spec-item"><span class="spec-label">Portals</span><span class="spec-val">Customer / Admin</span></div>
+                            <div class="spec-item"><span class="spec-label">Overflow</span><span class="spec-val">Async Queue</span></div>
                         </div>
                     </div>
                 </div>
@@ -4013,43 +4011,39 @@
                     <div class="dossier-main">
                         <div class="dossier-category">Developer Tools &bull; Browser Extension</div>
                         <h3>CodeTrail (Browser Extension)</h3>
-                        <p class="dossier-desc">A lightweight, zero-configuration Chrome extension automating
-                            competitive programming progress tracking. Dynamically scrapes LeetCode success states and
-                            syncs raw code and metadata directly to GitHub via background service workers.</p>
+                        <p class="dossier-desc">A Chrome extension that automatically synchronizes accepted LeetCode
+                            submissions with a configured GitHub repository. It captures runtime, memory, difficulty, and
+                            tags, generates solution READMEs, and commits files together using GitHub's Git Data API.</p>
                         <div class="dossier-tags">
                             <span class="tag-pill tag-amber"><i class="devicon-javascript-plain"></i> JavaScript</span>
                             <span class="tag-pill tag-cyan"><i class="devicon-chrome-plain"></i> Manifest V3</span>
-                            <span class="tag-pill tag-emerald"><i class="devicon-github-original"></i> GitHub
-                                GraphQL</span>
-                            <span class="tag-pill tag-orange">Automated Scraper</span>
+                            <span class="tag-pill tag-emerald"><i class="devicon-github-original"></i> Git Data API</span>
+                            <span class="tag-pill tag-orange">Service Workers</span>
                         </div>
                         <div class="dossier-actions">
-                            <a href="https://github.com/ThivakarSP" target="_blank" rel="noopener noreferrer"
+                            <a href="https://github.com/ThivakarSP/CodeTrail" target="_blank" rel="noopener noreferrer"
                                 class="btn-action btn-action-primary"><i class="devicon-github-original"></i> GitHub
-                                Spec ↗</a>
+                                Repository ↗</a>
                         </div>
                     </div>
                     <div class="dossier-pipeline">
                         <div class="pipeline-header">
                             <span>Sync Architecture</span>
-                            <span class="status">&bull; 200+ Solved</span>
+                            <span class="status">&bull; Automatic Sync</span>
                         </div>
                         <div class="pipeline-flow">
-                            <div class="pipe-node">DOM Accepted</div>
+                            <div class="pipe-node">Accepted Submission</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">Parse Code/Time</div>
+                            <div class="pipe-node">Code / Metadata</div>
                             <span class="pipe-arrow">&rarr;</span>
                             <div class="pipe-node">Service Worker</div>
                             <span class="pipe-arrow">&rarr;</span>
-                            <div class="pipe-node">GitHub Push</div>
+                            <div class="pipe-node">Atomic Git Commit</div>
                         </div>
                         <div class="pipeline-specs">
-                            <div class="spec-item"><span class="spec-label">Protocol</span><span
-                                    class="spec-val">GraphQL API</span></div>
-                            <div class="spec-item"><span class="spec-label">Overhead</span><span class="spec-val">&lt;
-                                    15MB RAM</span></div>
-                            <div class="spec-item"><span class="spec-label">Sync Time</span><span
-                                    class="spec-val">Instant (~1.1s)</span></div>
+                            <div class="spec-item"><span class="spec-label">Protocol</span><span class="spec-val">GitHub REST</span></div>
+                            <div class="spec-item"><span class="spec-label">Commit</span><span class="spec-val">Atomic Batch</span></div>
+                            <div class="spec-item"><span class="spec-label">Documentation</span><span class="spec-val">Auto README</span></div>
                         </div>
                     </div>
                 </div>
@@ -5196,7 +5190,7 @@
         }
     </script>
 
-    <script type="module" src="/pocket-sage.js?v=resume-download"></script>
+    <script type="module" src="/pocket-sage.js?v=project-reference"></script>
 
     <!-- Floating Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Section navigation">
