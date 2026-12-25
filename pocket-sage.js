@@ -47,6 +47,7 @@ import './sage-audio.js?v=flight-cues';
     const HEALTH_TIMEOUT_MS = 8000;
     const HEALTH_SLOW_THRESHOLD_MS = 2000;
     const HEALTH_POLL_INTERVAL_MS = 2500;
+    const WARMUP_LIMIT_MS = 75000;
     const CHAT_TIMEOUT_MS = 45000;
     const MAX_CHAT_RETRIES = 3;
 
@@ -1783,10 +1784,8 @@ import './sage-audio.js?v=flight-cues';
     let healthInFlight = null;
     let lastHealthReadyAt = 0;
     const HEALTH_CACHE_MS = 20000;
-    let currentHealthState = 'idle';
 
     function updateStatusUI(state, label) {
-        currentHealthState = state;
         getChatPanels().forEach((panel) => {
             const dot = panel.querySelector('.rag-status-dot');
             const textEl = panel.querySelector('.rag-status-label');
@@ -1805,21 +1804,21 @@ import './sage-audio.js?v=flight-cues';
         }
     }
 
-    async function pingHealthOnce() {
+    async function pingHealthOnce(timeoutMs) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
             const res = await fetch(`${SAGE_API_URL}/api/health`, {
                 method: 'GET',
                 cache: 'no-store',
                 signal: controller.signal
             });
-            clearTimeout(timer);
-            if (!res.ok) return { ready: false, status: 'error' };
+            if (!res.ok) return { ready: false, status: res.status >= 500 ? 'retry' : 'error' };
             return await res.json();
         } catch (err) {
+            return { ready: false, status: 'retry', error: err };
+        } finally {
             clearTimeout(timer);
-            return { ready: false, status: 'error', error: err };
         }
     }
 
@@ -1828,38 +1827,36 @@ import './sage-audio.js?v=flight-cues';
         if (healthInFlight) return healthInFlight;
 
         const slowTimer = setTimeout(() => {
-            if (currentHealthState !== 'busy') updateStatusUI('warming', "Waking up Sage's server...");
+            if (!isSending) updateStatusUI('warming', "Waking up Sage's server...");
         }, HEALTH_SLOW_THRESHOLD_MS);
 
-        const startedAt = Date.now();
-        const maxPollUntil = startedAt + 60000;
+        const maxPollUntil = Date.now() + WARMUP_LIMIT_MS;
 
         healthInFlight = (async () => {
             try {
                 while (Date.now() < maxPollUntil) {
-                    const data = await pingHealthOnce();
+                    const data = await pingHealthOnce(Math.min(HEALTH_TIMEOUT_MS, maxPollUntil - Date.now()));
 
-                    if (data && data.ready === true) {
+                    if (data?.ready === true) {
                         lastHealthReadyAt = Date.now();
-                        if (currentHealthState !== 'busy') updateStatusUI('ready', "Your guide to Thivakar's work");
+                        if (!isSending) updateStatusUI('ready', "Your guide to Thivakar's work");
                         return true;
                     }
 
-                    if (data && data.status === 'warming_up') {
-                        if (currentHealthState !== 'busy') updateStatusUI('warming', "Waking up Sage's server...");
-                        await sleep(HEALTH_POLL_INTERVAL_MS);
+                    if (data?.status === 'warming_up' || data?.status === 'retry') {
+                        if (!isSending) updateStatusUI('warming', "Waking up Sage's server...");
+                        await sleep(Math.min(HEALTH_POLL_INTERVAL_MS, Math.max(0, maxPollUntil - Date.now())));
                         continue;
                     }
 
-                    if (Date.now() - startedAt < 10000) {
-                        await sleep(HEALTH_POLL_INTERVAL_MS);
-                        continue;
-                    }
                     return false;
                 }
                 return false;
             } finally {
                 clearTimeout(slowTimer);
+                if (!isSending && Date.now() - lastHealthReadyAt >= HEALTH_CACHE_MS) {
+                    updateStatusUI('idle', "Your guide to Thivakar's work");
+                }
                 healthInFlight = null;
             }
         })();
@@ -2317,15 +2314,37 @@ import './sage-audio.js?v=flight-cues';
         const payload = { message, session_id: sessionId };
         if (activeAudience) payload.audience = activeAudience;
 
+        // Share the probe started on focus. Only start the reply timeout once Sage is ready.
+        const noticeTimer = setTimeout(onWarmupNotice, HEALTH_SLOW_THRESHOLD_MS);
+        try {
+            const ready = await warmUpHealth();
+            if (signal.aborted) throw signal.reason;
+            if (!ready) throw new Error('Sage did not become ready');
+        } finally {
+            clearTimeout(noticeTimer);
+        }
         for (let attempt = 0; ; attempt++) {
-            signal.throwIfAborted();
-            const response = await fetch(`${SAGE_API_URL}/api/chat`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-                signal: AbortSignal.any([signal, AbortSignal.timeout(CHAT_TIMEOUT_MS)])
-            });
-            if (response.ok) return response.json();
+            if (signal.aborted) throw signal.reason;
+            updateStatusUI('busy', 'Thinking...');
+            const controller = new AbortController();
+            const cancel = () => controller.abort();
+            signal.addEventListener('abort', cancel, { once: true });
+            const timer = setTimeout(() => controller.abort(
+                new DOMException('Chat timed out', 'TimeoutError')
+            ), CHAT_TIMEOUT_MS);
+            let response;
+            try {
+                response = await fetch(`${SAGE_API_URL}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                if (response.ok) return await response.json();
+            } finally {
+                clearTimeout(timer);
+                signal.removeEventListener('abort', cancel);
+            }
 
             const retryAfter = Number(response.headers.get('Retry-After'));
             if (response.status === 429 && retryAfter > 0 && retryAfter <= 10 && attempt === 0) {
@@ -2434,13 +2453,23 @@ import './sage-audio.js?v=flight-cues';
             setChatActivity('error', 2800);
             driveEmote('error', 1100);
             playTone('form-error');
-            const busy = err?.status === 429;
-            updateStatusUI('error', busy ? 'Sage is temporarily busy' : 'Server offline — retry below');
-
-            const friendlyMsg =
-                busy
-                    ? 'Give me a moment, then try again.'
-                    : "I couldn't reach Sage's server right now (it may still be waking up).";
+            lastHealthReadyAt = 0;
+            let statusLabel = 'Connection failed';
+            let friendlyMsg = 'I couldn’t connect to Sage. Check your connection and try again.';
+            if (err?.status === 429) {
+                statusLabel = 'Sage is temporarily busy';
+                friendlyMsg = 'Give me a moment, then try again.';
+            } else if (err?.status === 504 || err?.name === 'TimeoutError') {
+                statusLabel = 'Reply timed out';
+                friendlyMsg = 'My reply took too long. You can retry your question below.';
+            } else if (err?.status === 502) {
+                statusLabel = 'AI provider unavailable';
+                friendlyMsg = 'My AI provider couldn’t answer right now. Please try again shortly.';
+            } else if (err?.status >= 500 || err?.message === 'Sage did not become ready') {
+                statusLabel = 'Sage is unavailable';
+                friendlyMsg = 'Sage isn’t ready yet. Retry below to send the same question.';
+            }
+            updateStatusUI('error', statusLabel);
 
             const errorMessages = appendToAllPanels('ai', friendlyMsg, {
                 onRetry: () => {
