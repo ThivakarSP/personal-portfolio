@@ -152,6 +152,7 @@ function enterChase(player,useVisual=Boolean(player)){
     });
 }
 function prepareRound(){
+    ++startVersion;
     cancelInput();
     renderDirty=true;
     setPhase('ready');
@@ -304,18 +305,14 @@ async function start(event){
     const spawn=chase?chaseStartPoint(event):{x:450,y:250};
     const requestedName=playerName();
     const eligible=chase&&chaseGlobalLeaderboard.validHandle(requestedName);
-    if(eligible){
-        setPhase('starting');$('pause').disabled=true;$('start').disabled=true;
-        overlay('CONNECTING',game.title,'Preparing a verified ranked round.','Connecting…');
-        challenge=await chaseGlobalLeaderboard.begin(spawn);
-        if(version!==startVersion)return;
-        $('start').disabled=false;
-    }
     if(chase){
         setPhase('starting');
         $('start').disabled=true;$('pause').disabled=true;
         overlay('TAKEOFF',game.title,'Sage is joining the arena.','Starting…');
-        await enterChase(spawn,false);
+        [challenge]=await Promise.all([
+            eligible?chaseGlobalLeaderboard.begin(spawn):Promise.resolve(null),
+            enterChase(spawn,false)
+        ]);
         if(version!==startVersion)return;
         $('start').disabled=false;
     }

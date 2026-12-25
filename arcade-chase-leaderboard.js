@@ -85,7 +85,7 @@ const chaseGlobalLeaderboard=(()=>{
     async function begin(start){
         const handle=currentHandle();if(!validHandle(handle)||!navigator.onLine)return null;
         try{
-            const challenge=await request(apiUrl().replace(/\/leaderboard$/,'/rounds'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:playerId(),handle,start_x:start.x,start_y:start.y})},8000);
+            const challenge=await request(apiUrl().replace(/\/leaderboard$/,'/rounds'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:playerId(),handle,start_x:start.x,start_y:start.y})},2500);
             if(typeof challenge.round_id!=='string'||!Number.isInteger(challenge.seed)||challenge.seed<=0)return null;
             if((challenge.start_x??450)!==start.x||(challenge.start_y??250)!==start.y)return null;
             return {...challenge,handle,player_id:playerId()};

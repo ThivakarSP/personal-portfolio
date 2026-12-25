@@ -3,7 +3,8 @@ name: Keep Pocket Sage ready
 on:
   schedule:
     # Run every five minutes, away from the top of the hour.
-    - cron: "2-57/5 * * * *"
+    - cron: "2-52/5 * * * *"
+    - cron: "57 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -44,4 +45,20 @@ jobs:
                   time.sleep(5)
           else:
               raise SystemExit("Pocket Sage did not become ready within three checks.")
+          PY
+      - name: Check the Spellbound Chase leaderboard
+        # Check storage hourly and on demand to limit database wake-ups.
+        if: github.event_name != 'schedule' || github.event.schedule == '57 * * * *'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from urllib.request import urlopen
+
+          url = "https://pocket-sage-backend.onrender.com/api/spellbound-chase/leaderboard"
+          with urlopen(url, timeout=30) as response:
+              board = json.load(response)
+          if not isinstance(board.get("leaderboard"), list):
+              raise SystemExit("Spellbound Chase leaderboard response was invalid.")
+          print("Spellbound Chase leaderboard responded.")
           PY
